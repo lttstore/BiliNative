@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="BiliNative.App.Pages.Home.HomeFeedGrid"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:BiliNative.App.Controls">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="ms-appx:///Controls/ButtonStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <Grid>
+            <ItemsRepeater x:Name="Repeater" VerticalCacheLength="0.75">
+                <ItemsRepeater.Layout>
+                    <controls:BiliGridLayout x:Name="GridLayout" />
+                </ItemsRepeater.Layout>
+            </ItemsRepeater>
+
+            <StackPanel
+                x:Name="Placeholder"
+                HorizontalAlignment="Center"
+                Visibility="Collapsed">
+                <controls:EmptyState x:Name="Empty" />
+                <Button
+                    x:Name="ActionButton"
+                    Width="104"
+                    Height="32"
+                    MinHeight="32"
+                    HorizontalAlignment="Center"
+                    Click="OnRetryClick"
+                    Style="{StaticResource BiliPinkButtonStyle}">
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource TextWhiteBrush}"
+                        Text="重新加载" />
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!--  End of list: centered 13px / 19.5 text3, 25 bottom padding  -->
+        <TextBlock
+            x:Name="EndLabel"
+            Padding="0,0,0,25"
+            HorizontalAlignment="Center"
+            FontSize="13"
+            LineHeight="19.5"
+            LineStackingStrategy="BlockLineHeight"
+            Style="{StaticResource Text3TextStyle}"
+            Visibility="Collapsed" />
+    </StackPanel>
+</UserControl>

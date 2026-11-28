@@ -1,0 +1,554 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:BiliNative.App.Controls">
+
+    <!-- Typography: Latin falls back to Arial, CJK to Microsoft YaHei (same as the client's font stack on Windows). -->
+    <FontFamily x:Key="BiliFontFamily">Arial, Microsoft YaHei</FontFamily>
+    <FontFamily x:Key="ContentControlThemeFontFamily">Arial, Microsoft YaHei</FontFamily>
+
+    <!--  controls:BiliToolTip bubble: the system ToolTip look, drawn inside the window.  -->
+    <Style x:Key="BiliToolTipBorderStyle" TargetType="Border">
+        <Setter Property="Background" Value="{ThemeResource ToolTipBackgroundBrush}" />
+        <Setter Property="BackgroundSizing" Value="InnerBorderEdge" />
+        <Setter Property="BorderBrush" Value="{ThemeResource ToolTipBorderBrush}" />
+        <Setter Property="BorderThickness" Value="{ThemeResource ToolTipBorderThemeThickness}" />
+        <Setter Property="Padding" Value="{StaticResource ToolTipBorderPadding}" />
+        <Setter Property="MaxWidth" Value="{StaticResource ToolTipMaxWidth}" />
+        <Setter Property="CornerRadius" Value="{ThemeResource ControlCornerRadius}" />
+    </Style>
+    <Style x:Key="BiliToolTipTextStyle" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{ThemeResource ToolTipForegroundBrush}" />
+        <Setter Property="FontFamily" Value="{ThemeResource ContentControlThemeFontFamily}" />
+        <Setter Property="FontSize" Value="{ThemeResource ToolTipContentThemeFontSize}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <x:Double x:Key="Fs1">24</x:Double>
+    <x:Double x:Key="Fs2">18</x:Double>
+    <x:Double x:Key="Fs3">16</x:Double>
+    <x:Double x:Key="Fs4">14</x:Double>
+    <x:Double x:Key="Fs4x">15</x:Double>
+    <x:Double x:Key="Fs5">13</x:Double>
+    <x:Double x:Key="Fs6">12</x:Double>
+
+    <CornerRadius x:Key="RadiusSm">4</CornerRadius>
+    <CornerRadius x:Key="Radius">6</CornerRadius>
+    <CornerRadius x:Key="RadiusMd">8</CornerRadius>
+    <CornerRadius x:Key="RadiusLg">10</CornerRadius>
+
+    <BrushTransition x:Key="FastBrushTransition" Duration="0:0:0.2" />
+
+    <Style x:Key="BiliTextStyle" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource BiliFontFamily}" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="Foreground" Value="{ThemeResource Text1Brush}" />
+        <Setter Property="TextLineBounds" Value="Full" />
+        <Setter Property="OpticalMarginAlignment" Value="None" />
+        <Setter Property="IsTextScaleFactorEnabled" Value="False" />
+    </Style>
+    <Style BasedOn="{StaticResource BiliTextStyle}" TargetType="TextBlock" />
+
+    <!--
+        text3 content that turns pink on hover: the resting colour comes from the style, so code sets the hover colour
+        locally and clears it to return to the theme colour.
+    -->
+    <Style x:Key="Text3TextStyle" BasedOn="{StaticResource BiliTextStyle}" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{ThemeResource Text3Brush}" />
+    </Style>
+    <Style x:Key="Text3IconStyle" TargetType="controls:BiliIcon">
+        <Setter Property="Foreground" Value="{ThemeResource Text3Brush}" />
+    </Style>
+
+    <!-- Chrome-less clickable surface; visuals come from the content. -->
+    <Style x:Key="BiliBareButtonStyle" TargetType="Button">
+        <Setter Property="controls:HandCursor.IsEnabled" Value="True" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{ThemeResource Text2Brush}" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="UseSystemFocusVisuals" Value="True" />
+        <Setter Property="FocusVisualMargin" Value="-2" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <ContentPresenter
+                        x:Name="ContentPresenter"
+                        Padding="{TemplateBinding Padding}"
+                        HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                        VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}"
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        Content="{TemplateBinding Content}"
+                        ContentTemplate="{TemplateBinding ContentTemplate}"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        Foreground="{TemplateBinding Foreground}" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!--
+        Header window buttons: 32x32, radius 4, hover graph_bg_thick (.25s), close has no red hover.
+        The highlight is a themed layer whose opacity the states animate: a brush on a live element follows a theme
+        change at once, while a themed brush held by a state setter can still be the previous theme's when the state
+        is next entered.
+    -->
+    <Style x:Key="CaptionButtonStyle" TargetType="Button">
+        <Setter Property="controls:HandCursor.IsEnabled" Value="True" />
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{ThemeResource Text2Brush}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="4" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid
+                        x:Name="Root"
+                        Background="{TemplateBinding Background}"
+                        CornerRadius="{TemplateBinding CornerRadius}">
+                        <Border
+                            x:Name="HoverFill"
+                            Background="{ThemeResource GraphBgThickBrush}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Opacity="0" />
+                        <controls:BiliIcon
+                            Width="32"
+                            Height="32"
+                            Foreground="{TemplateBinding Foreground}"
+                            Glyph="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" />
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal">
+                                    <Storyboard>
+                                        <DoubleAnimation
+                                            Storyboard.TargetName="HoverFill"
+                                            Storyboard.TargetProperty="Opacity"
+                                            To="0"
+                                            Duration="0:0:0.25" />
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="PointerOver">
+                                    <Storyboard>
+                                        <DoubleAnimation
+                                            Storyboard.TargetName="HoverFill"
+                                            Storyboard.TargetProperty="Opacity"
+                                            To="1"
+                                            Duration="0:0:0.25" />
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <Storyboard>
+                                        <DoubleAnimation
+                                            Storyboard.TargetName="HoverFill"
+                                            Storyboard.TargetProperty="Opacity"
+                                            To="1"
+                                            Duration="0:0:0.25" />
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="Disabled" />
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!--
+        Sidebar page entry: 26x26 icon + 12px label, pink on hover and when checked, no background change (all .2s).
+        Hover and checked each fade in their own pink layer: two state groups animating the same property would let
+        leaving PointerOver wipe the checked colour. The grey base layer hides once a pink layer is fully shown.
+    -->
+    <Style x:Key="SidebarNavItemStyle" TargetType="RadioButton">
+        <Setter Property="controls:HandCursor.IsEnabled" Value="True" />
+        <!--  The default RadioButton MinWidth (120) would override Width and spill the item past the window edge  -->
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="Width" Value="64" />
+        <Setter Property="Foreground" Value="{ThemeResource Text2Brush}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="UseSystemFocusVisuals" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Grid Background="Transparent">
+                        <StackPanel
+                            x:Name="BaseLayer"
+                            Spacing="4.5">
+                            <controls:BiliIcon
+                                Width="26"
+                                Height="26"
+                                HorizontalAlignment="Center"
+                                Foreground="{ThemeResource Text2Brush}"
+                                Glyph="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" />
+                            <TextBlock
+                                Height="17"
+                                HorizontalAlignment="Center"
+                                FontSize="12"
+                                Foreground="{ThemeResource Text3Brush}"
+                                LineHeight="17"
+                                LineStackingStrategy="BlockLineHeight"
+                                Text="{TemplateBinding Content}" />
+                        </StackPanel>
+                        <StackPanel
+                            x:Name="HoverLayer"
+                            Opacity="0"
+                            Spacing="4.5">
+                            <controls:BiliIcon
+                                Width="26"
+                                Height="26"
+                                HorizontalAlignment="Center"
+                                Foreground="{ThemeResource BrandPinkBrush}"
+                                Glyph="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" />
+                            <TextBlock
+                                Height="17"
+                                HorizontalAlignment="Center"
+                                FontSize="12"
+                                Foreground="{ThemeResource BrandPinkBrush}"
+                                LineHeight="17"
+                                LineStackingStrategy="BlockLineHeight"
+                                Text="{TemplateBinding Content}" />
+                        </StackPanel>
+                        <StackPanel
+                            x:Name="CheckedLayer"
+                            Opacity="0"
+                            Spacing="4.5">
+                            <controls:BiliIcon
+                                Width="26"
+                                Height="26"
+                                HorizontalAlignment="Center"
+                                Foreground="{ThemeResource BrandPinkBrush}"
+                                Glyph="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" />
+                            <TextBlock
+                                Height="17"
+                                HorizontalAlignment="Center"
+                                FontSize="12"
+                                Foreground="{ThemeResource BrandPinkBrush}"
+                                LineHeight="17"
+                                LineStackingStrategy="BlockLineHeight"
+                                Text="{TemplateBinding Content}" />
+                        </StackPanel>
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal">
+                                    <Storyboard>
+                                        <DoubleAnimation
+                                            Storyboard.TargetName="HoverLayer"
+                                            Storyboard.TargetProperty="Opacity"
+                                            To="0"
+                                            Duration="0:0:0.2" />
+                                        <DoubleAnimationUsingKeyFrames Storyboard.TargetName="BaseLayer" Storyboard.TargetProperty="Opacity">
+                                            <DiscreteDoubleKeyFrame KeyTime="0" Value="1" />
+                                        </DoubleAnimationUsingKeyFrames>
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="PointerOver">
+                                    <Storyboard>
+                                        <DoubleAnimation
+                                            Storyboard.TargetName="HoverLayer"
+                                            Storyboard.TargetProperty="Opacity"
+                                            To="1"
+                                            Duration="0:0:0.2" />
+                                        <DoubleAnimationUsingKeyFrames Storyboard.TargetName="BaseLayer" Storyboard.TargetProperty="Opacity">
+                                            <DiscreteDoubleKeyFrame KeyTime="0:0:0.2" Value="0" />
+                                        </DoubleAnimationUsingKeyFrames>
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <Storyboard>
+                                        <DoubleAnimation
+                                            Storyboard.TargetName="HoverLayer"
+                                            Storyboard.TargetProperty="Opacity"
+                                            To="1"
+                                            Duration="0:0:0.2" />
+                                        <DoubleAnimationUsingKeyFrames Storyboard.TargetName="BaseLayer" Storyboard.TargetProperty="Opacity">
+                                            <DiscreteDoubleKeyFrame KeyTime="0:0:0.2" Value="0" />
+                                        </DoubleAnimationUsingKeyFrames>
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="Disabled" />
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="CheckStates">
+                                <VisualState x:Name="Unchecked">
+                                    <Storyboard>
+                                        <DoubleAnimation
+                                            Storyboard.TargetName="CheckedLayer"
+                                            Storyboard.TargetProperty="Opacity"
+                                            To="0"
+                                            Duration="0:0:0.2" />
+                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="BaseLayer" Storyboard.TargetProperty="Visibility">
+                                            <DiscreteObjectKeyFrame KeyTime="0" Value="Visible" />
+                                        </ObjectAnimationUsingKeyFrames>
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="Indeterminate" />
+                                <VisualState x:Name="Checked">
+                                    <Storyboard>
+                                        <DoubleAnimation
+                                            Storyboard.TargetName="CheckedLayer"
+                                            Storyboard.TargetProperty="Opacity"
+                                            To="1"
+                                            Duration="0:0:0.2" />
+                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="BaseLayer" Storyboard.TargetProperty="Visibility">
+                                            <DiscreteObjectKeyFrame KeyTime="0:0:0.2" Value="Collapsed" />
+                                        </ObjectAnimationUsingKeyFrames>
+                                    </Storyboard>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Sidebar back button: 32x32, radius 6, 22x22 icon. Enabled: graph_bg_thick fill and border, shrinks to .95 on press. Disabled (deactive): text3, transparent. -->
+    <Style x:Key="SidebarBackButtonStyle" TargetType="Button">
+        <Setter Property="controls:HandCursor.IsEnabled" Value="True" />
+        <Setter Property="Width" Value="32" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid
+                        x:Name="Root"
+                        Background="{ThemeResource GraphBgThickBrush}"
+                        BorderBrush="{ThemeResource GraphBgThickBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        RenderTransformOrigin="0.5,0.5">
+                        <Grid.RenderTransform>
+                            <ScaleTransform x:Name="Scale" />
+                        </Grid.RenderTransform>
+                        <controls:BiliIcon
+                            x:Name="Icon"
+                            Width="22"
+                            Height="22"
+                            Foreground="{ThemeResource Text2Brush}"
+                            Glyph="SidebarBack" />
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.2" />
+                                        <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.2" />
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="PointerOver">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.2" />
+                                        <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.2" />
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="0.95" Duration="0:0:0.2" />
+                                        <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="0.95" Duration="0:0:0.2" />
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="Root.Background" Value="Transparent" />
+                                        <Setter Target="Root.BorderBrush" Value="Transparent" />
+                                        <Setter Target="Icon.Foreground" Value="{ThemeResource Text3Brush}" />
+                                    </VisualState.Setters>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Borderless text input used inside custom input chrome. -->
+    <Style x:Key="BareTextBoxStyle" TargetType="TextBox">
+        <Setter Property="Foreground" Value="{ThemeResource Text1Brush}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+        <Setter Property="MinWidth" Value="0" />
+        <!--  The edit control draws the Arial family with its Narrow face, so inputs use Microsoft YaHei for Latin too.  -->
+        <Setter Property="FontFamily" Value="Microsoft YaHei" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="SelectionHighlightColor" Value="{ThemeResource BrandBlueColor}" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Hidden" />
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Hidden" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TextBox">
+                    <!--  Transparent fill: a click anywhere in the box, not only on the text line, focuses it.  -->
+                    <Grid Background="Transparent">
+                        <ScrollViewer
+                            x:Name="ContentElement"
+                            Margin="0"
+                            Padding="{TemplateBinding Padding}"
+                            VerticalAlignment="Center"
+                            AutomationProperties.AccessibilityView="Raw"
+                            Foreground="{TemplateBinding Foreground}"
+                            HorizontalScrollBarVisibility="Hidden"
+                            HorizontalScrollMode="Auto"
+                            IsTabStop="False"
+                            VerticalScrollBarVisibility="Hidden"
+                            VerticalScrollMode="Disabled"
+                            ZoomMode="Disabled" />
+                        <TextBlock
+                            x:Name="PlaceholderTextContentPresenter"
+                            Padding="{TemplateBinding Padding}"
+                            VerticalAlignment="Center"
+                            FontSize="{TemplateBinding FontSize}"
+                            Foreground="{ThemeResource Text3Brush}"
+                            IsHitTestVisible="False"
+                            Text="{TemplateBinding PlaceholderText}"
+                            TextTrimming="CharacterEllipsis" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!--
+        Sidebar bottom tool: 32x32 icon, pink on hover (.2s); Tag holds the icon key.
+        VisualStateManager.GoToState(button, "Selected"/"Unselected") keeps the icon pink while its page is shown.
+        Hover and selection each fade in their own pink icon so leaving PointerOver keeps the selected colour.
+    -->
+    <Style x:Key="SidebarToolButtonStyle" TargetType="Button">
+        <Setter Property="controls:HandCursor.IsEnabled" Value="True" />
+        <Setter Property="Width" Value="35" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Foreground" Value="{ThemeResource Text2Brush}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid Background="Transparent">
+                        <controls:BiliIcon
+                            x:Name="Icon"
+                            Width="32"
+                            Height="32"
+                            Foreground="{TemplateBinding Foreground}"
+                            Glyph="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" />
+                        <controls:BiliIcon
+                            x:Name="HoverIcon"
+                            Width="32"
+                            Height="32"
+                            Foreground="{ThemeResource BrandPinkBrush}"
+                            Glyph="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
+                            Opacity="0" />
+                        <controls:BiliIcon
+                            x:Name="SelectedIcon"
+                            Width="32"
+                            Height="32"
+                            Foreground="{ThemeResource BrandPinkBrush}"
+                            Glyph="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
+                            Opacity="0" />
+                        <ContentPresenter Content="{TemplateBinding Content}" />
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="CommonStates">
+                                <VisualState x:Name="Normal">
+                                    <Storyboard>
+                                        <DoubleAnimation
+                                            Storyboard.TargetName="HoverIcon"
+                                            Storyboard.TargetProperty="Opacity"
+                                            To="0"
+                                            Duration="0:0:0.2" />
+                                        <DoubleAnimationUsingKeyFrames Storyboard.TargetName="Icon" Storyboard.TargetProperty="Opacity">
+                                            <DiscreteDoubleKeyFrame KeyTime="0" Value="1" />
+                                        </DoubleAnimationUsingKeyFrames>
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="PointerOver">
+                                    <Storyboard>
+                                        <DoubleAnimation
+                                            Storyboard.TargetName="HoverIcon"
+                                            Storyboard.TargetProperty="Opacity"
+                                            To="1"
+                                            Duration="0:0:0.2" />
+                                        <DoubleAnimationUsingKeyFrames Storyboard.TargetName="Icon" Storyboard.TargetProperty="Opacity">
+                                            <DiscreteDoubleKeyFrame KeyTime="0:0:0.2" Value="0" />
+                                        </DoubleAnimationUsingKeyFrames>
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="Pressed">
+                                    <Storyboard>
+                                        <DoubleAnimation
+                                            Storyboard.TargetName="HoverIcon"
+                                            Storyboard.TargetProperty="Opacity"
+                                            To="1"
+                                            Duration="0:0:0.2" />
+                                        <DoubleAnimationUsingKeyFrames Storyboard.TargetName="Icon" Storyboard.TargetProperty="Opacity">
+                                            <DiscreteDoubleKeyFrame KeyTime="0:0:0.2" Value="0" />
+                                        </DoubleAnimationUsingKeyFrames>
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="Disabled" />
+                            </VisualStateGroup>
+                            <VisualStateGroup x:Name="SelectionStates">
+                                <VisualState x:Name="Unselected">
+                                    <Storyboard>
+                                        <DoubleAnimation
+                                            Storyboard.TargetName="SelectedIcon"
+                                            Storyboard.TargetProperty="Opacity"
+                                            To="0"
+                                            Duration="0:0:0.2" />
+                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="Icon" Storyboard.TargetProperty="Visibility">
+                                            <DiscreteObjectKeyFrame KeyTime="0" Value="Visible" />
+                                        </ObjectAnimationUsingKeyFrames>
+                                    </Storyboard>
+                                </VisualState>
+                                <VisualState x:Name="Selected">
+                                    <Storyboard>
+                                        <DoubleAnimation
+                                            Storyboard.TargetName="SelectedIcon"
+                                            Storyboard.TargetProperty="Opacity"
+                                            To="1"
+                                            Duration="0:0:0.2" />
+                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="Icon" Storyboard.TargetProperty="Visibility">
+                                            <DiscreteObjectKeyFrame KeyTime="0:0:0.2" Value="Collapsed" />
+                                        </ObjectAnimationUsingKeyFrames>
+                                    </Storyboard>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Sidebar game entry: same slot as the bottom tools but keeps its colour on hover. -->
+    <Style x:Key="SidebarGameButtonStyle" TargetType="Button">
+        <Setter Property="controls:HandCursor.IsEnabled" Value="True" />
+        <Setter Property="Width" Value="35" />
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Foreground" Value="{ThemeResource Text2Brush}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid Background="Transparent">
+                        <controls:BiliIcon
+                            Width="32"
+                            Height="32"
+                            Foreground="{TemplateBinding Foreground}"
+                            Glyph="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" />
+                        <ContentPresenter Content="{TemplateBinding Content}" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>

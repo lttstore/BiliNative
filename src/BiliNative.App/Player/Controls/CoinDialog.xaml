@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="BiliNative.App.Player.Controls.CoinDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:BiliNative.App.Controls"
+    xmlns:local="using:BiliNative.App.Player.Controls"
+    IsTabStop="False">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="ms-appx:///Player/PlayerStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <!--  Mask: covers the whole window including the title bar  -->
+    <Grid Background="#A6000000">
+        <!--  app-cionpanel: 362 wide, padding 20, bg1_float, radius 4  -->
+        <Grid
+            Width="362"
+            Padding="20"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Background="{ThemeResource Bg1FloatBrush}"
+            CornerRadius="4">
+            <StackPanel>
+                <TextBlock
+                    Margin="0,10,0,0"
+                    HorizontalAlignment="Center"
+                    FontSize="16"
+                    FontWeight="SemiBold"
+                    LineHeight="22"
+                    LineStackingStrategy="BlockLineHeight"
+                    Text="投币" />
+                <TextBlock
+                    Margin="0,22,0,0"
+                    HorizontalAlignment="Center"
+                    FontSize="13"
+                    Foreground="{ThemeResource Text3Brush}">
+                    <Run Text="选择你的投币数量" />
+                    <Run x:Name="CountRun" Foreground="{ThemeResource BrandPinkBrush}" />
+                </TextBlock>
+
+                <!--  Coin choices: one 148x208 card per selectable count around a 112x178 coin panel  -->
+                <StackPanel
+                    Margin="0,14,0,0"
+                    HorizontalAlignment="Center"
+                    Orientation="Horizontal"
+                    Spacing="10">
+                    <Border
+                        x:Name="OneTile"
+                        Width="148"
+                        Height="208"
+                        BorderThickness="3"
+                        CornerRadius="6"
+                        PointerEntered="OnTilePointerEntered"
+                        PointerExited="OnTilePointerExited"
+                        Tag="1"
+                        Tapped="OnTileTapped">
+                        <Grid
+                            Width="112"
+                            Height="178"
+                            Background="{ThemeResource GraphBgThickBrush}">
+                            <local:CoinTumble x:Name="OneCoins" Coins="1" />
+                        </Grid>
+                    </Border>
+                    <Border
+                        x:Name="TwoTile"
+                        Width="148"
+                        Height="208"
+                        BorderThickness="3"
+                        CornerRadius="6"
+                        PointerEntered="OnTilePointerEntered"
+                        PointerExited="OnTilePointerExited"
+                        Tag="2"
+                        Tapped="OnTileTapped">
+                        <Grid
+                            Width="112"
+                            Height="178"
+                            Background="{ThemeResource GraphBgThickBrush}">
+                            <local:CoinTumble x:Name="TwoCoins" Coins="2" />
+                        </Grid>
+                    </Border>
+                </StackPanel>
+
+                <!--  Balance on the left, 同时点赞 level with the hint on the right  -->
+                <Grid Margin="8,18,8,0">
+                    <StackPanel Spacing="6">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock
+                                FontSize="14"
+                                FontWeight="SemiBold"
+                                Text="硬币余额：" />
+                            <TextBlock
+                                x:Name="BalanceText"
+                                FontSize="14"
+                                Foreground="{ThemeResource BrandPinkBrush}" />
+                        </StackPanel>
+                        <TextBlock
+                            x:Name="BalanceHint"
+                            FontSize="12"
+                            Foreground="{ThemeResource Text3Brush}" />
+                    </StackPanel>
+                    <CheckBox
+                        x:Name="LikeCheck"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Bottom"
+                        Content="同时点赞"
+                        FontWeight="SemiBold"
+                        IsChecked="True"
+                        Style="{StaticResource PlayerDialogCheckStyle}" />
+                </Grid>
+
+                <StackPanel
+                    Margin="0,26,0,0"
+                    Orientation="Horizontal"
+                    Spacing="10">
+                    <Button
+                        Width="156"
+                        Background="{ThemeResource GraphBgThickBrush}"
+                        BorderBrush="{ThemeResource GraphWeakBrush}"
+                        Click="OnCloseClick"
+                        Content="取消"
+                        FontWeight="SemiBold"
+                        Foreground="{ThemeResource Text1Brush}"
+                        Style="{StaticResource PlayerDialogButtonStyle}" />
+                    <Button
+                        x:Name="ConfirmButton"
+                        Width="156"
+                        BorderBrush="#FFFF8CB0"
+                        Click="OnConfirmClick"
+                        Content="确认投币（W）"
+                        FontWeight="SemiBold"
+                        Foreground="#FFFFFFFF"
+                        Style="{StaticResource PlayerDialogButtonStyle}" />
+                </StackPanel>
+            </StackPanel>
+
+            <!--  Close: 32x32, 8 from the top, 11 from the right  -->
+            <Button
+                Width="32"
+                Height="32"
+                Margin="0,-12,-9,0"
+                Padding="9"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Top"
+                Click="OnCloseClick"
+                controls:BiliToolTip.Text="关闭"
+                controls:HandCursor.IsEnabled="True"
+                Style="{StaticResource CaptionButtonStyle}"
+                Tag="WindowClose" />
+        </Grid>
+    </Grid>
+</UserControl>

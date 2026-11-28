@@ -1,0 +1,397 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="BiliNative.App.Pages.SelectedPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:BiliNative.App.Controls"
+    xmlns:player="using:BiliNative.App.Player.Controls"
+    IsTabStop="True"
+    NavigationCacheMode="Required"
+    UseSystemFocusVisuals="False">
+
+    <Page.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="ms-appx:///Controls/ButtonStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <SolidColorBrush x:Key="SelectedOverlayTextBrush" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="SelectedOverlaySubtleBrush" Color="#D9FFFFFF" />
+            <SolidColorBrush x:Key="SelectedSwitchBrush" Color="#FF333333" />
+            <SolidColorBrush x:Key="SelectedLikedBrush" Color="#FFFF6699" />
+
+            <!--  Buttons over the video keep the keyboard focus on the page  -->
+            <Style
+                x:Key="SelectedOverlayButtonStyle"
+                BasedOn="{StaticResource BiliBareButtonStyle}"
+                TargetType="Button">
+                <Setter Property="IsTabStop" Value="False" />
+                <Setter Property="AllowFocusOnInteraction" Value="False" />
+                <Setter Property="Foreground" Value="{StaticResource SelectedOverlayTextBrush}" />
+            </Style>
+
+            <!--  Right switch buttons: 24x24, radius 8, #333, opacity .5 (.3 when unavailable)  -->
+            <Style
+                x:Key="SelectedSwitchButtonStyle"
+                BasedOn="{StaticResource SelectedOverlayButtonStyle}"
+                TargetType="Button">
+                <Setter Property="Width" Value="24" />
+                <Setter Property="Height" Value="24" />
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="Background" Value="{StaticResource SelectedSwitchBrush}" />
+                <Setter Property="Opacity" Value="0.5" />
+            </Style>
+        </ResourceDictionary>
+    </Page.Resources>
+
+    <Grid x:Name="Root">
+        <!--  Background around the play area; the play area itself shows the video surface below the XAML layer  -->
+        <Path
+            x:Name="Surround"
+            Fill="{ThemeResource Bg1Brush}"
+            IsHitTestVisible="False" />
+
+        <!--  Play area (app_selected wrapper): 12 from the sides and the bottom, 1 from the header; 1px line_light, radius 4  -->
+        <Grid x:Name="PlayFrame" Margin="12,1,12,12">
+            <Grid
+                x:Name="PlayArea"
+                Margin="1"
+                PointerEntered="OnPlayAreaPointerEntered"
+                PointerExited="OnPlayAreaPointerExited"
+                PointerWheelChanged="OnPlayAreaPointerWheelChanged">
+                <Grid.Clip>
+                    <RectangleGeometry x:Name="PlayAreaClip" />
+                </Grid.Clip>
+
+                <!--  The picture: transparent but hit-testable; a click plays or pauses  -->
+                <Grid
+                    x:Name="VideoHost"
+                    Background="Transparent"
+                    Tapped="OnVideoTapped" />
+
+                <!--  Covers of the leaving and the coming entry while switching, and of an entry until its first frame  -->
+                <Grid x:Name="CoverLayer" IsHitTestVisible="False">
+                    <Grid x:Name="CoverA" Background="Black">
+                        <Grid.RenderTransform>
+                            <TranslateTransform x:Name="CoverATranslate" />
+                        </Grid.RenderTransform>
+                        <Image x:Name="CoverAImage" Stretch="Uniform" />
+                    </Grid>
+                    <Grid
+                        x:Name="CoverB"
+                        Background="Black"
+                        Visibility="Collapsed">
+                        <Grid.RenderTransform>
+                            <TranslateTransform x:Name="CoverBTranslate" />
+                        </Grid.RenderTransform>
+                        <Image x:Name="CoverBImage" Stretch="Uniform" />
+                    </Grid>
+                </Grid>
+
+                <ProgressRing
+                    x:Name="BufferingRing"
+                    Width="40"
+                    Height="40"
+                    Foreground="{StaticResource SelectedOverlayTextBrush}"
+                    IsActive="False"
+                    IsHitTestVisible="False" />
+
+                <player:PausedMark
+                    x:Name="CenterPlayIcon"
+                    Width="80"
+                    Height="60"
+                    Visibility="Collapsed" />
+
+                <!--  Overlay of the current entry; it leaves with the entry's cover when switching  -->
+                <Grid x:Name="ItemOverlay">
+                    <Grid.RenderTransform>
+                        <TranslateTransform x:Name="ItemOverlayTranslate" />
+                    </Grid.RenderTransform>
+
+                    <Border
+                        Height="240"
+                        VerticalAlignment="Bottom"
+                        IsHitTestVisible="False">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Offset="0" Color="#00000000" />
+                                <GradientStop Offset="1" Color="#B3000000" />
+                            </LinearGradientBrush>
+                        </Border.Background>
+                    </Border>
+
+                    <!--  「详情页 >」: 80x28, padding 6 10, #333, left corners rounded, shown while hovered  -->
+                    <Button
+                        x:Name="DetailButton"
+                        Width="80"
+                        Height="28"
+                        Margin="0,16,0,0"
+                        Padding="10,6"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        Background="{StaticResource SelectedSwitchBrush}"
+                        Click="OnDetailClick"
+                        CornerRadius="4,0,0,4"
+                        Opacity="0"
+                        Style="{StaticResource SelectedOverlayButtonStyle}">
+                        <Button.OpacityTransition>
+                            <ScalarTransition Duration="0:0:0.2" />
+                        </Button.OpacityTransition>
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                FontSize="{StaticResource Fs5}"
+                                Text="详情页" />
+                            <controls:BiliIcon
+                                Width="6"
+                                Height="10"
+                                VerticalAlignment="Center"
+                                Glyph="PlayerHeaderNavArrow" />
+                        </StackPanel>
+                    </Button>
+
+                    <Grid VerticalAlignment="Bottom">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <!--  Uploader, follow, title; the account actions on the right  -->
+                        <Grid Margin="16,0,16,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel VerticalAlignment="Bottom">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Grid Width="40" Height="40">
+                                        <Ellipse Fill="#33FFFFFF" />
+                                        <Ellipse
+                                            x:Name="OwnerFace"
+                                            Stroke="#33FFFFFF"
+                                            StrokeThickness="1" />
+                                    </Grid>
+                                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                                        <StackPanel Orientation="Horizontal" Spacing="10">
+                                            <TextBlock
+                                                x:Name="OwnerName"
+                                                MaxWidth="320"
+                                                VerticalAlignment="Center"
+                                                FontSize="{StaticResource Fs4x}"
+                                                FontWeight="SemiBold"
+                                                Foreground="{StaticResource SelectedOverlayTextBrush}"
+                                                TextTrimming="CharacterEllipsis" />
+                                            <Button
+                                                x:Name="FollowButton"
+                                                Height="24"
+                                                Padding="10,0"
+                                                Background="{ThemeResource BrandPinkBrush}"
+                                                Click="OnFollowClick"
+                                                CornerRadius="4"
+                                                Style="{StaticResource SelectedOverlayButtonStyle}"
+                                                Visibility="Collapsed">
+                                                <TextBlock FontSize="{StaticResource Fs5}" Text="+ 关注" />
+                                            </Button>
+                                        </StackPanel>
+                                        <TextBlock
+                                            x:Name="OwnerStats"
+                                            FontSize="{StaticResource Fs6}"
+                                            Foreground="{StaticResource SelectedOverlaySubtleBrush}" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <TextBlock
+                                    x:Name="TitleText"
+                                    Margin="0,10,0,0"
+                                    FontSize="{StaticResource Fs2}"
+                                    FontWeight="SemiBold"
+                                    Foreground="{StaticResource SelectedOverlayTextBrush}"
+                                    MaxLines="1"
+                                    TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+
+                            <Button
+                                x:Name="LikeButton"
+                                Grid.Column="1"
+                                Width="56"
+                                Margin="24,0,0,0"
+                                VerticalAlignment="Bottom"
+                                Click="OnLikeClick"
+                                Style="{StaticResource SelectedOverlayButtonStyle}"
+                                controls:BiliToolTip.Text="点赞">
+                                <StackPanel Spacing="4">
+                                    <controls:BiliIcon
+                                        x:Name="LikeIcon"
+                                        Width="32"
+                                        Height="32"
+                                        HorizontalAlignment="Center"
+                                        Glyph="PlayerToolbarLike" />
+                                    <TextBlock
+                                        x:Name="LikeCount"
+                                        HorizontalAlignment="Center"
+                                        FontSize="{StaticResource Fs5}"
+                                        Foreground="{StaticResource SelectedOverlayTextBrush}" />
+                                </StackPanel>
+                            </Button>
+                        </Grid>
+
+                        <player:PlayerProgressBar
+                            x:Name="Progress"
+                            Grid.Row="1"
+                            Margin="16,0" />
+
+                        <!--  Control bar  -->
+                        <Grid
+                            Grid.Row="2"
+                            Height="44"
+                            Padding="12,0">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <Button
+                                    x:Name="PlayButton"
+                                    Width="32"
+                                    Height="32"
+                                    Click="OnPlayClick"
+                                    Style="{StaticResource SelectedOverlayButtonStyle}">
+                                    <controls:BiliIcon
+                                        x:Name="PlayIcon"
+                                        Width="22"
+                                        Height="22"
+                                        Glyph="PlayerPlay" />
+                                </Button>
+                                <TextBlock
+                                    x:Name="TimeText"
+                                    VerticalAlignment="Center"
+                                    FontSize="{StaticResource Fs5}"
+                                    Foreground="{StaticResource SelectedOverlaySubtleBrush}"
+                                    Text="00:00 / 00:00" />
+                            </StackPanel>
+
+                            <!--  Volume: the button mutes; the slider above it shows while either is hovered  -->
+                            <Button
+                                x:Name="VolumeButton"
+                                Width="32"
+                                Height="32"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                Click="OnVolumeClick"
+                                PointerEntered="OnVolumePointerEntered"
+                                PointerExited="OnVolumePointerExited"
+                                Style="{StaticResource SelectedOverlayButtonStyle}">
+                                <controls:BiliIcon
+                                    x:Name="VolumeIcon"
+                                    Width="22"
+                                    Height="22"
+                                    Glyph="PlayerVolume" />
+                            </Button>
+                        </Grid>
+                    </Grid>
+
+                    <Border
+                        x:Name="VolumePopup"
+                        Width="32"
+                        Height="100"
+                        Margin="0,0,12,40"
+                        Padding="0,12"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Bottom"
+                        Background="#E6141414"
+                        CornerRadius="2"
+                        PointerEntered="OnVolumePointerEntered"
+                        PointerExited="OnVolumePointerExited"
+                        Visibility="Collapsed">
+                        <player:PlayerSlider
+                            x:Name="VolumeSlider"
+                            Maximum="100"
+                            Orientation="Vertical"
+                            ThumbSize="12"
+                            TrackThickness="2" />
+                    </Border>
+                </Grid>
+
+                <!--  Previous / next: right edge 32 from the window's, vertically centred  -->
+                <StackPanel
+                    Margin="0,0,19,0"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
+                    Spacing="10">
+                    <Button
+                        x:Name="PreviousButton"
+                        Click="OnPreviousClick"
+                        Style="{StaticResource SelectedSwitchButtonStyle}"
+                        controls:BiliToolTip.Text="切换视频（鼠标滚轮向上/键盘↑）">
+                        <controls:BiliIcon
+                            Width="7"
+                            Height="11"
+                            Glyph="PlayerHeaderNavArrow"
+                            RenderTransformOrigin="0.5,0.5">
+                            <controls:BiliIcon.RenderTransform>
+                                <RotateTransform Angle="-90" />
+                            </controls:BiliIcon.RenderTransform>
+                        </controls:BiliIcon>
+                    </Button>
+                    <Button
+                        x:Name="NextButton"
+                        Click="OnNextClick"
+                        Style="{StaticResource SelectedSwitchButtonStyle}"
+                        controls:BiliToolTip.Text="切换视频（鼠标滚轮向下/键盘↓）">
+                        <controls:BiliIcon
+                            Width="7"
+                            Height="11"
+                            Glyph="PlayerHeaderNavArrow"
+                            RenderTransformOrigin="0.5,0.5">
+                            <controls:BiliIcon.RenderTransform>
+                                <RotateTransform Angle="90" />
+                            </controls:BiliIcon.RenderTransform>
+                        </controls:BiliIcon>
+                    </Button>
+                </StackPanel>
+
+                <!--  Stream states: loading the first page, or nothing to play  -->
+                <Grid
+                    x:Name="StateLayer"
+                    Background="Black"
+                    Visibility="Collapsed">
+                    <ProgressRing
+                        x:Name="StateRing"
+                        Width="40"
+                        Height="40"
+                        Foreground="{StaticResource SelectedOverlayTextBrush}" />
+                    <StackPanel
+                        x:Name="StateError"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Spacing="20"
+                        Visibility="Collapsed">
+                        <TextBlock
+                            x:Name="StateErrorText"
+                            HorizontalAlignment="Center"
+                            FontSize="{StaticResource Fs3}"
+                            Foreground="{StaticResource SelectedOverlaySubtleBrush}"
+                            Text="哎呀！好像加载失败了&gt;.&lt;" />
+                        <Button
+                            x:Name="StateRetryButton"
+                            Width="104"
+                            Height="32"
+                            MinHeight="32"
+                            HorizontalAlignment="Center"
+                            Click="OnRetryClick"
+                            IsTabStop="False"
+                            Style="{StaticResource BiliPinkButtonStyle}">
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                Foreground="{ThemeResource TextWhiteBrush}"
+                                Text="再试一次" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+
+            <Border
+                BorderBrush="{ThemeResource LineLightBrush}"
+                BorderThickness="1"
+                CornerRadius="4"
+                IsHitTestVisible="False" />
+        </Grid>
+    </Grid>
+</Page>

@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="BiliNative.App.Player.Controls.CommentItemView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:BiliNative.App.Controls"
+    IsTabStop="False">
+
+    <!--  Transparent fill: the whole row tracks the pointer for 「⋮」, which shows while hovered or while its menu is open  -->
+    <Grid
+        x:Name="Root"
+        Padding="0,15"
+        Background="Transparent"
+        BorderBrush="{ThemeResource LineRegularBrush}"
+        BorderThickness="0,0,0,1"
+        ColumnSpacing="12"
+        PointerCanceled="OnPointerExited"
+        PointerEntered="OnPointerEntered"
+        PointerExited="OnPointerExited">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="30" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!--  Brushes of code-built elements are read from these probes, which follow the theme  -->
+        <TextBlock
+            x:Name="Text2Probe"
+            Foreground="{ThemeResource Text2Brush}"
+            Visibility="Collapsed" />
+        <TextBlock
+            x:Name="BlueProbe"
+            Foreground="{ThemeResource BrandBlueBrush}"
+            Visibility="Collapsed" />
+        <TextBlock
+            x:Name="FillProbe"
+            Foreground="{ThemeResource GraphBgRegularBrush}"
+            Visibility="Collapsed" />
+
+        <Grid
+            Width="30"
+            Height="30"
+            Margin="0,5,0,0"
+            VerticalAlignment="Top">
+            <Ellipse Fill="{ThemeResource GraphBgRegularBrush}" />
+            <Ellipse>
+                <Ellipse.Fill>
+                    <ImageBrush x:Name="FaceBrush" Stretch="UniformToFill" />
+                </Ellipse.Fill>
+            </Ellipse>
+        </Grid>
+        <StackPanel Grid.Column="1">
+            <StackPanel
+                Height="18"
+                Orientation="Horizontal"
+                Spacing="6">
+                <TextBlock
+                    x:Name="NameText"
+                    VerticalAlignment="Center"
+                    FontSize="13"
+                    FontWeight="Medium" />
+                <!--  Level badge: LV + level on the level's colour, with a bolt for senior members  -->
+                <Border
+                    x:Name="LevelBadge"
+                    Height="11"
+                    Padding="2,0"
+                    VerticalAlignment="Center"
+                    CornerRadius="1.5">
+                    <StackPanel Orientation="Horizontal" Spacing="1">
+                        <TextBlock
+                            x:Name="LevelText"
+                            VerticalAlignment="Center"
+                            CharacterSpacing="40"
+                            FontFamily="Arial"
+                            FontSize="9"
+                            FontWeight="Bold"
+                            Foreground="#FFFFFFFF"
+                            LineHeight="11"
+                            LineStackingStrategy="BlockLineHeight" />
+                        <Path
+                            x:Name="SeniorMark"
+                            Width="5"
+                            Height="8"
+                            VerticalAlignment="Center"
+                            Data="M 3.4 0 L 0 4.6 H 2.2 L 1.6 8 L 5 3.4 H 2.8 Z"
+                            Fill="#FFFFFFFF"
+                            Visibility="Collapsed" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+            <TextBlock
+                x:Name="TimeText"
+                Height="19"
+                FontSize="12"
+                Foreground="{ThemeResource Text3Brush}" />
+            <RichTextBlock
+                x:Name="BodyText"
+                Margin="0,4,0,0"
+                FontSize="15"
+                IsTextSelectionEnabled="True"
+                LineHeight="24"
+                LineStackingStrategy="MaxHeight"
+                TextWrapping="Wrap" />
+            <StackPanel
+                x:Name="PictureHost"
+                Margin="0,8,0,0"
+                HorizontalAlignment="Left"
+                Spacing="5"
+                Visibility="Collapsed" />
+
+            <!--  Actions (17 high): like + count, dislike, reply, 查看对话; 「⋮」 at the right while hovered  -->
+            <Grid Height="17" Margin="0,8,0,0">
+                <StackPanel Orientation="Horizontal" Spacing="21">
+                    <!--  Liked and disliked icons are filled brand_pink from code  -->
+                    <Button
+                        AllowFocusOnInteraction="False"
+                        Click="OnLikeClick"
+                        IsTabStop="False"
+                        Style="{StaticResource BiliBareButtonStyle}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                            <Path
+                                x:Name="LikeIcon"
+                                Width="16"
+                                Height="16"
+                                VerticalAlignment="Center"
+                                Data="M 5.2 7 L 7.7 2.3 C 8.8 2.3 9.5 3.2 9.3 4.3 L 8.95 6.3 H 12.5 C 13.4 6.3 14.05 7.1 13.87 8 L 12.95 12.5 C 12.8 13.2 12.2 13.7 11.5 13.7 H 5.2 Z M 5.2 7 H 2.5 V 13.7 H 5.2"
+                                Stroke="{ThemeResource Text3Brush}"
+                                StrokeEndLineCap="Round"
+                                StrokeLineJoin="Round"
+                                StrokeStartLineCap="Round"
+                                StrokeThickness="1.2" />
+                            <TextBlock
+                                x:Name="LikeText"
+                                VerticalAlignment="Center"
+                                FontSize="13"
+                                Foreground="{ThemeResource Text3Brush}" />
+                        </StackPanel>
+                    </Button>
+                    <Button
+                        AllowFocusOnInteraction="False"
+                        Click="OnDislikeClick"
+                        IsTabStop="False"
+                        Style="{StaticResource BiliBareButtonStyle}">
+                        <Path
+                            x:Name="DislikeIcon"
+                            Width="16"
+                            Height="16"
+                            VerticalAlignment="Center"
+                            Data="M 5.2 7 L 7.7 2.3 C 8.8 2.3 9.5 3.2 9.3 4.3 L 8.95 6.3 H 12.5 C 13.4 6.3 14.05 7.1 13.87 8 L 12.95 12.5 C 12.8 13.2 12.2 13.7 11.5 13.7 H 5.2 Z M 5.2 7 H 2.5 V 13.7 H 5.2"
+                            RenderTransformOrigin="0.5,0.5"
+                            Stroke="{ThemeResource Text3Brush}"
+                            StrokeEndLineCap="Round"
+                            StrokeLineJoin="Round"
+                            StrokeStartLineCap="Round"
+                            StrokeThickness="1.2">
+                            <Path.RenderTransform>
+                                <ScaleTransform ScaleY="-1" />
+                            </Path.RenderTransform>
+                        </Path>
+                    </Button>
+                    <Button
+                        x:Name="ReplyButton"
+                        AllowFocusOnInteraction="False"
+                        Click="OnReplyClick"
+                        IsTabStop="False"
+                        Style="{StaticResource BiliBareButtonStyle}">
+                        <Path
+                            Width="16"
+                            Height="16"
+                            VerticalAlignment="Center"
+                            Data="M 8 2.5 C 11.6 2.5 14.5 4.6 14.5 7.3 C 14.5 10 11.6 12.1 8 12.1 C 7.4 12.1 6.8 12.04 6.25 11.93 L 3.6 13.6 L 4.05 10.95 C 2.5 10.1 1.5 8.8 1.5 7.3 C 1.5 4.6 4.4 2.5 8 2.5 Z"
+                            Stroke="{ThemeResource Text3Brush}"
+                            StrokeLineJoin="Round"
+                            StrokeThickness="1.2" />
+                    </Button>
+                    <Button
+                        x:Name="DialogButton"
+                        AllowFocusOnInteraction="False"
+                        Click="OnDialogClick"
+                        IsTabStop="False"
+                        Style="{StaticResource BiliBareButtonStyle}"
+                        Visibility="Collapsed">
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontSize="13"
+                            Foreground="{ThemeResource Text3Brush}"
+                            Text="查看对话" />
+                    </Button>
+                </StackPanel>
+                <Button
+                    x:Name="MoreButton"
+                    Width="17"
+                    Height="17"
+                    HorizontalAlignment="Right"
+                    AllowFocusOnInteraction="False"
+                    Click="OnMoreClick"
+                    IsTabStop="False"
+                    Opacity="0"
+                    Style="{StaticResource BiliBareButtonStyle}">
+                    <controls:BiliIcon
+                        Width="17"
+                        Height="17"
+                        Foreground="{ThemeResource Text3Brush}"
+                        Glyph="VideoCardMore" />
+                </Button>
+            </Grid>
+
+            <StackPanel
+                x:Name="LabelHost"
+                Margin="0,10,0,0"
+                Orientation="Horizontal"
+                Spacing="6"
+                Visibility="Collapsed" />
+
+            <!--  Reply box: preview replies and the entry to the reply detail page  -->
+            <Border
+                x:Name="ReplyBox"
+                Margin="0,12,0,0"
+                Padding="10,8"
+                controls:HandCursor.IsEnabled="True"
+                Background="{ThemeResource GraphBgThinBrush}"
+                CornerRadius="6"
+                Tapped="OnReplyBoxTapped"
+                Visibility="Collapsed">
+                <StackPanel Spacing="4">
+                    <StackPanel x:Name="PreviewHost" Spacing="4" />
+                    <TextBlock
+                        x:Name="ReplyLink"
+                        FontSize="13"
+                        Foreground="{ThemeResource BrandBlueBrush}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </Grid>
+</UserControl>

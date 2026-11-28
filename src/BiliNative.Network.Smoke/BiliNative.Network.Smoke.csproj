@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <IsPackable>false</IsPackable>
+    <!-- LibraryImport (DPAPI, for reading the saved login) generates unsafe marshalling code. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BiliNative.Network\BiliNative.Network.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\BiliNative.App\Player\DanmakuLayout.cs" Link="App\DanmakuLayout.cs" />
+    <Compile Include="..\BiliNative.App\Player\DanmakuMaskTimeline.cs" Link="App\DanmakuMaskTimeline.cs" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- Windows TFM: clips are remuxed with BiliNative.Media, credentials are sealed with DPAPI. -->
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
+    <RootNamespace>BiliNative.Subtitles</RootNamespace>
+    <AssemblyName>BiliNative.Subtitles</AssemblyName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="BiliNative.Subtitles.Smoke" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BiliNative.Media\BiliNative.Media.csproj" />
+  </ItemGroup>
+
+</Project>

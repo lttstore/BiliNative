@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsAotCompatible>true</IsAotCompatible>
+    <RootNamespace>BiliNative.Player</RootNamespace>
+  </PropertyGroup>
+
+  <!-- libmpv is fetched by tools/fetch-libmpv.ps1 and is not committed. -->
+  <ItemGroup Condition="Exists('$(MSBuildThisFileDirectory)..\..\lib\libmpv\x64\libmpv-2.dll')">
+    <None Include="$(MSBuildThisFileDirectory)..\..\lib\libmpv\x64\libmpv-2.dll" Link="libmpv-2.dll" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="BiliNative.App.Pages.Home.PgcTabView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:home="using:BiliNative.App.Pages.Home">
+    <UserControl.Resources>
+        <!--  Section title: 34 high row, 16px bold text1, 9 above the cards  -->
+        <Style x:Key="SectionTitleStyle" TargetType="TextBlock">
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Margin" Value="0,0,0,9" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{ThemeResource Text1Brush}" />
+            <Setter Property="LineHeight" Value="34" />
+            <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
+        </Style>
+    </UserControl.Resources>
+
+    <!--  page_scroller: top padding 20, .i_wrapper max width 1780 with 40px side padding and 44 bottom margin  -->
+    <ScrollViewer x:Name="Scroller" Style="{StaticResource PageScrollViewerStyle}">
+        <Border MaxWidth="1780" Padding="40,20,40,44">
+            <StackPanel>
+                <StackPanel x:Name="Sections" />
+
+                <!--  猜你喜欢: horizontal cards, col_3 col_sm_1_5, gutter 20, row spacing 30, loads further pages  -->
+                <TextBlock
+                    x:Name="FeedTitle"
+                    Style="{StaticResource SectionTitleStyle}"
+                    Visibility="Collapsed" />
+                <home:HomeFeedGrid
+                    x:Name="FeedGrid"
+                    ColumnSpacing="20"
+                    EndText="已经到底啦~"
+                    RowSpacing="30" />
+            </StackPanel>
+        </Border>
+    </ScrollViewer>
+</UserControl>

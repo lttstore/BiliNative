@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="BiliNative.App.Controls.MediaCard"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:BiliNative.App.Controls">
+
+    <Grid
+        x:Name="Root"
+        Background="Transparent"
+        Tapped="OnTapped">
+        <Grid.RowDefinitions>
+            <RowDefinition x:Name="CoverRow" Height="0" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!--  Cover: radius 6, graph_bg_regular placeholder, bottom stats gradient  -->
+        <Grid
+            x:Name="CoverHost"
+            Background="{ThemeResource GraphBgRegularBrush}"
+            CornerRadius="6">
+            <Border x:Name="CoverImage" CornerRadius="6" />
+            <Grid
+                x:Name="StatsBar"
+                Height="38"
+                VerticalAlignment="Bottom"
+                CornerRadius="0,0,6,6"
+                IsHitTestVisible="False">
+                <Grid.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Offset="0" Color="#00000000" />
+                        <GradientStop x:Name="StatsGradientEnd" Offset="1" Color="#CC000000" />
+                    </LinearGradientBrush>
+                </Grid.Background>
+                <StackPanel
+                    x:Name="StatsLeftHost"
+                    VerticalAlignment="Bottom"
+                    Orientation="Horizontal"
+                    Spacing="2">
+                    <controls:BiliIcon
+                        Width="18"
+                        Height="18"
+                        Foreground="{ThemeResource TextWhiteBrush}"
+                        Glyph="VideoCardViewCount" />
+                    <TextBlock
+                        x:Name="StatsLeftText"
+                        VerticalAlignment="Center"
+                        FontSize="13"
+                        Foreground="{ThemeResource TextWhiteBrush}"
+                        LineHeight="18"
+                        LineStackingStrategy="BlockLineHeight" />
+                </StackPanel>
+                <TextBlock
+                    x:Name="StatsRightText"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Bottom"
+                    FontSize="13"
+                    LineHeight="18"
+                    LineStackingStrategy="BlockLineHeight"
+                    MaxLines="1"
+                    TextTrimming="CharacterEllipsis" />
+            </Grid>
+        </Grid>
+
+        <!--  Corner badge: 22 high image, 6 from the top, right aligned; text pill when no image is given  -->
+        <Image
+            x:Name="BadgeImage"
+            Height="22"
+            Margin="0,6,0,0"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Top"
+            IsHitTestVisible="False"
+            Stretch="Uniform"
+            Visibility="Collapsed" />
+        <Border
+            x:Name="BadgeHost"
+            Height="22"
+            Margin="0,6,6,0"
+            Padding="6,0"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Top"
+            CornerRadius="4"
+            IsHitTestVisible="False"
+            Visibility="Collapsed">
+            <TextBlock
+                x:Name="BadgeText"
+                VerticalAlignment="Center"
+                FontSize="12"
+                Foreground="{ThemeResource TextWhiteBrush}" />
+        </Border>
+
+        <controls:RankBadge
+            x:Name="RankHost"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Top"
+            Visibility="Collapsed" />
+
+        <!--  Info: one-line title, subtitle  -->
+        <StackPanel x:Name="Info" Grid.Row="1">
+            <TextBlock
+                x:Name="TitleText"
+                Padding="0,0,24,0"
+                FontWeight="Medium"
+                LineHeight="22"
+                LineStackingStrategy="BlockLineHeight"
+                MaxLines="1"
+                PointerEntered="OnTitlePointerEntered"
+                PointerExited="OnTitlePointerExited"
+                TextTrimming="CharacterEllipsis" />
+            <TextBlock
+                x:Name="SubtitleText"
+                Height="16"
+                Margin="0,4,0,0"
+                LineHeight="16"
+                LineStackingStrategy="BlockLineHeight"
+                MaxLines="1"
+                Style="{StaticResource Text3TextStyle}"
+                TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+    </Grid>
+</UserControl>

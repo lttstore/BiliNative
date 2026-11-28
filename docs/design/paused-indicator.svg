@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 96" width="256" height="192">
+  <defs>
+    <linearGradient id="pink" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FF9BBC"/>
+      <stop offset=".55" stop-color="#FF6699"/>
+      <stop offset="1" stop-color="#EE4F85"/>
+    </linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4CCBF7"/>
+      <stop offset=".6" stop-color="#00AEEC"/>
+      <stop offset="1" stop-color="#008FC6"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".8"/>
+      <stop offset=".45" stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".7" stop-color="#B5275A" stop-opacity="0"/>
+      <stop offset="1" stop-color="#B5275A" stop-opacity=".55"/>
+    </linearGradient>
+    <linearGradient id="blueEdge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset=".55" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".6"/>
+    </linearGradient>
+    <linearGradient id="triangle" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff"/>
+      <stop offset="1" stop-color="#FFE3EC"/>
+    </linearGradient>
+    <radialGradient id="shadow" cx=".5" cy=".5" r=".5">
+      <stop offset=".55" stop-color="#000" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="blueClip"><rect x="14" y="14" width="100" height="64" rx="17"/></clipPath>
+    <clipPath id="pinkClip"><rect x="8" y="8" width="100" height="64" rx="16"/></clipPath>
+  </defs>
+
+  <!-- Soft shadow around the whole mark -->
+  <ellipse cx="65" cy="52" rx="62" ry="42" fill="url(#shadow)"/>
+
+  <!-- Back layer: blue, with its lit lower-right edge and white hairline -->
+  <rect x="14" y="14" width="100" height="64" rx="17" fill="url(#blue)"/>
+  <rect x="14.6" y="14.6" width="98.8" height="62.8" rx="16.4" fill="none" stroke="url(#blueEdge)" stroke-width="1.2"/>
+  <rect x="14" y="14" width="100" height="64" rx="17" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width=".8"/>
+
+  <!-- Shadow the front layer casts on the back layer -->
+  <g clip-path="url(#blueClip)">
+    <rect x="11.5" y="11.5" width="100" height="64" rx="16" fill="#005F86" opacity=".38"/>
+    <rect x="9.8" y="9.8" width="100" height="64" rx="16" fill="#005F86" opacity=".55"/>
+  </g>
+
+  <!-- Front layer: pink, with the gloss on its upper half and the lit/shaded rim -->
+  <rect x="8" y="8" width="100" height="64" rx="16" fill="url(#pink)"/>
+  <g clip-path="url(#pinkClip)">
+    <ellipse cx="58" cy="6" rx="66" ry="30" fill="url(#gloss)"/>
+  </g>
+  <rect x="8.7" y="8.7" width="98.6" height="62.6" rx="15.3" fill="none" stroke="url(#rim)" stroke-width="1.4"/>
+
+  <!-- Play triangle and its shadow -->
+  <path d="M52.6 32.2 V52.2 L69.1 42.2 Z" fill="#B5275A" opacity=".4" stroke="#B5275A" stroke-opacity=".4" stroke-width="5.5" stroke-linejoin="round"/>
+  <path d="M51.5 30 V50 L68 40 Z" fill="url(#triangle)" stroke="url(#triangle)" stroke-width="5" stroke-linejoin="round"/>
+</svg>

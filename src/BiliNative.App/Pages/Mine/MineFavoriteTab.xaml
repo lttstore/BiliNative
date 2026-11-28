@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="BiliNative.App.Pages.Mine.MineFavoriteTab"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:BiliNative.App.Controls"
+    xmlns:mine="using:BiliNative.App.Pages.Mine">
+    <UserControl.Resources>
+        <!--  28x28 arrow tile, radius 6, graph_bg_thick fill on hover  -->
+        <Style x:Key="FolderArrowButtonStyle" TargetType="Button">
+            <Setter Property="controls:HandCursor.IsEnabled" Value="True" />
+            <Setter Property="Width" Value="28" />
+            <Setter Property="Height" Value="28" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="IsTabStop" Value="False" />
+            <Setter Property="AllowFocusOnInteraction" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid
+                            x:Name="Root"
+                            Background="{TemplateBinding Background}"
+                            CornerRadius="6">
+                            <ContentPresenter
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Content="{TemplateBinding Content}" />
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal" />
+                                    <VisualState x:Name="PointerOver">
+                                        <VisualState.Setters>
+                                            <Setter Target="Root.Background" Value="{ThemeResource GraphBgThickBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Pressed">
+                                        <VisualState.Setters>
+                                            <Setter Target="Root.Background" Value="{ThemeResource GraphBgThickBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <!--  favorite header: 52 high, padding 9 40 9 26, text filters 34 high with a filled tile behind the hovered and selected one  -->
+        <Grid
+            x:Name="Header"
+            Height="52"
+            Padding="26,9,40,9"
+            Visibility="Collapsed">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <!--  Arrows at either end appear while the row can scroll that way  -->
+            <Button
+                x:Name="ScrollLeftButton"
+                Margin="0,0,6,0"
+                Click="OnScrollLeftClick"
+                Style="{StaticResource FolderArrowButtonStyle}"
+                Visibility="Collapsed">
+                <Path Data="M 8 0 L 0 6 L 8 12 Z" Fill="{ThemeResource Text2Brush}" />
+            </Button>
+            <Button
+                x:Name="ScrollRightButton"
+                Grid.Column="2"
+                Margin="6,0,0,0"
+                Click="OnScrollRightClick"
+                Style="{StaticResource FolderArrowButtonStyle}"
+                Visibility="Collapsed">
+                <Path Data="M 0 0 L 8 6 L 0 12 Z" Fill="{ThemeResource Text2Brush}" />
+            </Button>
+            <!--  No scroll bar: it would cover the 34 high row. The mouse wheel scrolls the row sideways instead.  -->
+            <ScrollViewer
+                x:Name="FolderScroller"
+                Grid.Column="1"
+                SizeChanged="OnFolderScrollerSizeChanged"
+                ViewChanged="OnFolderViewChanged"
+                HorizontalScrollBarVisibility="Hidden"
+                HorizontalScrollMode="Enabled"
+                PointerWheelChanged="OnFolderWheel"
+                VerticalScrollBarVisibility="Disabled"
+                VerticalScrollMode="Disabled">
+                <StackPanel x:Name="FolderRow" Orientation="Horizontal" />
+            </ScrollViewer>
+        </Grid>
+
+        <Grid
+            x:Name="InfoRow"
+            Height="24"
+            Margin="40,2,40,0"
+            Visibility="Collapsed">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock
+                x:Name="InfoText"
+                VerticalAlignment="Center"
+                FontSize="13"
+                TextTrimming="CharacterEllipsis" />
+            <TextBlock
+                x:Name="UnsubscribeText"
+                Grid.Column="1"
+                Margin="16,0,0,0"
+                VerticalAlignment="Center"
+                FontSize="13"
+                Tapped="OnUnsubscribeTapped"
+                Text="取消订阅" />
+        </Grid>
+
+        <mine:MineVideoGrid x:Name="Videos" />
+    </StackPanel>
+</UserControl>

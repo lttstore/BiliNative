@@ -1,0 +1,77 @@
+using BiliNative.Network.Playback;
+
+namespace BiliNative.App.Services;
+
+/// <summary>Playback preferences kept in settings.json. String choices are stored as the lowercase names below.</summary>
+internal sealed class PlaybackSettings
+{
+    public const string QualityPowerSaving = "power";
+    public const string QualityBalanced = "balanced";
+    public const string QualityHigh = "high";
+
+    public const string HdrAuto = "auto";
+    public const string HdrToSdr = "sdr";
+
+    public const string DecoderAuto = "auto";
+    public const string DecoderSoftware = "software";
+
+    public const string CacheSmall = "small";
+    public const string CacheStandard = "standard";
+    public const string CacheLarge = "large";
+
+    /// <summary>音量均衡 values, as shown in the player menu.</summary>
+    public const int VolumeBalanceStandard = 0;
+    public const int VolumeBalanceHighDynamic = 1;
+    public const int VolumeBalanceOff = 2;
+
+    /// <summary>Picture adjustments range from -<see cref="PictureRange"/> to +<see cref="PictureRange"/>; 0 leaves the picture as it is.</summary>
+    public const int PictureRange = 100;
+
+    /// <summary>What the automatic quality favours: 0 = frame rate first … 4 = resolution first.</summary>
+    public int AutoQualityPreference { get; set; } = QualityLadder.DefaultPreference;
+
+    /// <summary>画质档位: how much work the renderer spends on scaling and conversion.</summary>
+    public string RenderQuality { get; set; } = QualityBalanced;
+
+    /// <summary>去色带: smooths the banding that low bit rates leave in gradients and dark scenes.</summary>
+    public bool Deband { get; set; } = true;
+
+    /// <summary>While the computer runs on battery, rendering drops to the power saving tier and costly processing is off.</summary>
+    public bool PowerSaveOnBattery { get; set; } = true;
+
+    /// <summary>HDR 显示方式: HDR output when the display is in HDR mode, or always mapped to SDR.</summary>
+    public string HdrMode { get; set; } = HdrAuto;
+
+    /// <summary>智能补帧 (experimental): doubles the frame rate of videos at 30 fps or less where the GPU supports it.</summary>
+    public bool FrameInterpolation { get; set; }
+
+    /// <summary>解码方式: hardware decoding where possible, or software decoding only.</summary>
+    public string Decoder { get; set; } = DecoderAuto;
+
+    /// <summary>缓存大小: how much video is kept ahead of and behind the playback position.</summary>
+    public string CacheSize { get; set; } = CacheStandard;
+
+    /// <summary>音量均衡: <see cref="VolumeBalanceStandard"/>, <see cref="VolumeBalanceHighDynamic"/> or <see cref="VolumeBalanceOff"/>.</summary>
+    public int VolumeBalance { get; set; } = VolumeBalanceStandard;
+
+    public int Brightness { get; set; }
+
+    public int Contrast { get; set; }
+
+    public int Saturation { get; set; }
+
+    internal void Normalize()
+    {
+        AutoQualityPreference = QualityLadder.ClampPreference(AutoQualityPreference);
+        RenderQuality = RenderQuality is QualityPowerSaving or QualityBalanced or QualityHigh ? RenderQuality : QualityBalanced;
+        HdrMode = HdrMode is HdrAuto or HdrToSdr ? HdrMode : HdrAuto;
+        Decoder = Decoder is DecoderAuto or DecoderSoftware ? Decoder : DecoderAuto;
+        CacheSize = CacheSize is CacheSmall or CacheStandard or CacheLarge ? CacheSize : CacheStandard;
+        VolumeBalance = VolumeBalance is VolumeBalanceStandard or VolumeBalanceHighDynamic or VolumeBalanceOff
+            ? VolumeBalance
+            : VolumeBalanceStandard;
+        Brightness = Math.Clamp(Brightness, -PictureRange, PictureRange);
+        Contrast = Math.Clamp(Contrast, -PictureRange, PictureRange);
+        Saturation = Math.Clamp(Saturation, -PictureRange, PictureRange);
+    }
+}

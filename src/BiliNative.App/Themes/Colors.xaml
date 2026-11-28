@@ -1,0 +1,816 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from docs/ui-spec/01-design-tokens.md (sections 2.1-2.4). -->
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+            <!-- Base palette -->
+            <Color x:Key="Ga0">#FFF6F7F8</Color>
+            <Color x:Key="Ga0_s">#FFF6F7F8</Color>
+            <Color x:Key="Ga0_t">#FFF6F7F8</Color>
+            <Color x:Key="Ga1">#FFF1F2F3</Color>
+            <Color x:Key="Ga1_s">#FFF1F2F3</Color>
+            <Color x:Key="Ga1_t">#FFF1F2F3</Color>
+            <Color x:Key="Ga1_e">#FFF1F2F3</Color>
+            <Color x:Key="Ga2">#FFE3E5E7</Color>
+            <Color x:Key="Ga2_t">#FFE3E5E7</Color>
+            <Color x:Key="Ga3">#FFC9CCD0</Color>
+            <Color x:Key="Ga3_t">#FFC9CCD0</Color>
+            <Color x:Key="Ga4">#FFAEB3B9</Color>
+            <Color x:Key="Ga4_t">#FFAEB3B9</Color>
+            <Color x:Key="Ga5">#FF9499A0</Color>
+            <Color x:Key="Ga5_t">#FF9499A0</Color>
+            <Color x:Key="Ga6">#FF797F87</Color>
+            <Color x:Key="Ga6_t">#FF797F87</Color>
+            <Color x:Key="Ga7">#FF61666D</Color>
+            <Color x:Key="Ga7_t">#FF61666D</Color>
+            <Color x:Key="Ga8">#FF484C53</Color>
+            <Color x:Key="Ga8_t">#FF484C53</Color>
+            <Color x:Key="Ga9">#FF2F3238</Color>
+            <Color x:Key="Ga9_t">#FF2F3238</Color>
+            <Color x:Key="Ga10">#FF18191C</Color>
+            <Color x:Key="Ga10_t">#FF18191C</Color>
+            <Color x:Key="Ga11">#FFFFFFFF</Color>
+            <Color x:Key="Ga12">#FFF1F2F3</Color>
+            <Color x:Key="Wh0">#FFFFFFFF</Color>
+            <Color x:Key="Wh0_t">#FFFFFFFF</Color>
+            <Color x:Key="Ba0">#FF000000</Color>
+            <Color x:Key="Ba0_s">#FF000000</Color>
+            <Color x:Key="Ba0_t">#FF000000</Color>
+            <Color x:Key="Pi0">#FFFFF3F6</Color>
+            <Color x:Key="Pi1">#FFFFECF1</Color>
+            <Color x:Key="Pi2">#FFFFD9E4</Color>
+            <Color x:Key="Pi3">#FFFFB3CA</Color>
+            <Color x:Key="Pi4">#FFFF8CB0</Color>
+            <Color x:Key="Pi5">#FFFF6699</Color>
+            <Color x:Key="Pi5_t">#FFFF6699</Color>
+            <Color x:Key="Pi6">#FFE84B85</Color>
+            <Color x:Key="Pi7">#FFD03171</Color>
+            <Color x:Key="Pi8">#FFAD1C5B</Color>
+            <Color x:Key="Pi9">#FF771141</Color>
+            <Color x:Key="Pi10">#FF3F0723</Color>
+            <Color x:Key="Ma0">#FFFEF3FC</Color>
+            <Color x:Key="Ma1">#FFFDEBFA</Color>
+            <Color x:Key="Ma2">#FFFBD7F4</Color>
+            <Color x:Key="Ma3">#FFF7AEEB</Color>
+            <Color x:Key="Ma4">#FFF286E2</Color>
+            <Color x:Key="Ma5">#FFEE5DDB</Color>
+            <Color x:Key="Ma6">#FFDA41CB</Color>
+            <Color x:Key="Ma7">#FFC525BA</Color>
+            <Color x:Key="Ma8">#FF9B1797</Color>
+            <Color x:Key="Ma9">#FF670F67</Color>
+            <Color x:Key="Ma10">#FF330834</Color>
+            <Color x:Key="Re0">#FFFEF3F2</Color>
+            <Color x:Key="Re1">#FFFEECEA</Color>
+            <Color x:Key="Re2">#FFFDD7D4</Color>
+            <Color x:Key="Re3">#FFFCAFAA</Color>
+            <Color x:Key="Re4">#FFFA857F</Color>
+            <Color x:Key="Re5">#FFF85A54</Color>
+            <Color x:Key="Re6">#FFE23D3D</Color>
+            <Color x:Key="Re7">#FFC9272C</Color>
+            <Color x:Key="Re8">#FF9F1922</Color>
+            <Color x:Key="Re9">#FF710E18</Color>
+            <Color x:Key="Re10">#FF3B060D</Color>
+            <Color x:Key="Or0">#FFFFF6EE</Color>
+            <Color x:Key="Or1">#FFFFF0E3</Color>
+            <Color x:Key="Or2">#FFFFE1C7</Color>
+            <Color x:Key="Or3">#FFFFC18F</Color>
+            <Color x:Key="Or4">#FFFFA058</Color>
+            <Color x:Key="Or5">#FFFF7F24</Color>
+            <Color x:Key="Or6">#FFE95B03</Color>
+            <Color x:Key="Or7">#FFBB4100</Color>
+            <Color x:Key="Or8">#FF8D2D00</Color>
+            <Color x:Key="Or9">#FF5E1B00</Color>
+            <Color x:Key="Or10">#FF2F0C00</Color>
+            <Color x:Key="Ye0">#FFFFFAEF</Color>
+            <Color x:Key="Ye1">#FFFFF6E4</Color>
+            <Color x:Key="Ye2">#FFFFEEC9</Color>
+            <Color x:Key="Ye3">#FFFFDB93</Color>
+            <Color x:Key="Ye4">#FFFFC65D</Color>
+            <Color x:Key="Ye5">#FFFFB027</Color>
+            <Color x:Key="Ye6">#FFE58900</Color>
+            <Color x:Key="Ye7">#FFB76800</Color>
+            <Color x:Key="Ye8">#FF8A4A00</Color>
+            <Color x:Key="Ye9">#FF5B2E00</Color>
+            <Color x:Key="Ye10">#FF2F1600</Color>
+            <Color x:Key="Ly0">#FFFFFCEC</Color>
+            <Color x:Key="Ly1">#FFFFFADF</Color>
+            <Color x:Key="Ly2">#FFFFF5BF</Color>
+            <Color x:Key="Ly3">#FFFFEA80</Color>
+            <Color x:Key="Ly4">#FFFFDC40</Color>
+            <Color x:Key="Ly5">#FFFFCC00</Color>
+            <Color x:Key="Ly6">#FFD5A300</Color>
+            <Color x:Key="Ly7">#FFAA7D00</Color>
+            <Color x:Key="Ly8">#FF805A00</Color>
+            <Color x:Key="Ly9">#FF553900</Color>
+            <Color x:Key="Ly10">#FF2B1B00</Color>
+            <Color x:Key="Lg0">#FFF7FBEF</Color>
+            <Color x:Key="Lg1">#FFF2F9E4</Color>
+            <Color x:Key="Lg2">#FFE3F2C8</Color>
+            <Color x:Key="Lg3">#FFC7E691</Color>
+            <Color x:Key="Lg4">#FFA9D95B</Color>
+            <Color x:Key="Lg5">#FF88CC24</Color>
+            <Color x:Key="Lg6">#FF66B105</Color>
+            <Color x:Key="Lg7">#FF4E8E04</Color>
+            <Color x:Key="Lg8">#FF376A03</Color>
+            <Color x:Key="Lg9">#FF224702</Color>
+            <Color x:Key="Lg10">#FF102301</Color>
+            <Color x:Key="Gr0">#FFEFFBF3</Color>
+            <Color x:Key="Gr1">#FFE4F8EA</Color>
+            <Color x:Key="Gr2">#FFCAF1D6</Color>
+            <Color x:Key="Gr3">#FF95E4AF</Color>
+            <Color x:Key="Gr4">#FF5FD689</Color>
+            <Color x:Key="Gr5">#FF2AC864</Color>
+            <Color x:Key="Gr6">#FF0EB350</Color>
+            <Color x:Key="Gr7">#FF089043</Color>
+            <Color x:Key="Gr8">#FF046E35</Color>
+            <Color x:Key="Gr9">#FF034926</Color>
+            <Color x:Key="Gr10">#FF012414</Color>
+            <Color x:Key="Cy0">#FFEDFBFB</Color>
+            <Color x:Key="Cy1">#FFE2F8F8</Color>
+            <Color x:Key="Cy2">#FFC4EFF0</Color>
+            <Color x:Key="Cy3">#FF89E1E1</Color>
+            <Color x:Key="Cy4">#FF4FD3D1</Color>
+            <Color x:Key="Cy5">#FF14C4BF</Color>
+            <Color x:Key="Cy6">#FF02AAAA</Color>
+            <Color x:Key="Cy7">#FF018488</Color>
+            <Color x:Key="Cy8">#FF015F66</Color>
+            <Color x:Key="Cy9">#FF013D44</Color>
+            <Color x:Key="Cy10">#FF001D22</Color>
+            <Color x:Key="Lb0">#FFECFAFE</Color>
+            <Color x:Key="Lb1">#FFDFF6FD</Color>
+            <Color x:Key="Lb2">#FFBFEDFA</Color>
+            <Color x:Key="Lb3">#FF80DAF6</Color>
+            <Color x:Key="Lb4">#FF40C5F1</Color>
+            <Color x:Key="Lb5">#FF00AEEC</Color>
+            <Color x:Key="Lb6">#FF008AC5</Color>
+            <Color x:Key="Lb7">#FF00699D</Color>
+            <Color x:Key="Lb8">#FF004B76</Color>
+            <Color x:Key="Lb9">#FF002F4F</Color>
+            <Color x:Key="Lb10">#FF001627</Color>
+            <Color x:Key="Bl0">#FFF3F5FF</Color>
+            <Color x:Key="Bl1">#FFEBEFFF</Color>
+            <Color x:Key="Bl2">#FFD7DFFF</Color>
+            <Color x:Key="Bl3">#FFB0C1FF</Color>
+            <Color x:Key="Bl4">#FF88A4FF</Color>
+            <Color x:Key="Bl5">#FF6188FF</Color>
+            <Color x:Key="Bl6">#FF4C6DE4</Color>
+            <Color x:Key="Bl7">#FF3752C8</Color>
+            <Color x:Key="Bl8">#FF2136AC</Color>
+            <Color x:Key="Bl9">#FF121F7F</Color>
+            <Color x:Key="Bl10">#FF080D41</Color>
+            <Color x:Key="Pu0">#FFF9F4FF</Color>
+            <Color x:Key="Pu1">#FFF6EDFF</Color>
+            <Color x:Key="Pu2">#FFEDDBFF</Color>
+            <Color x:Key="Pu3">#FFD8B6FF</Color>
+            <Color x:Key="Pu4">#FFC392FF</Color>
+            <Color x:Key="Pu5">#FFAC6DFF</Color>
+            <Color x:Key="Pu6">#FF8F56E4</Color>
+            <Color x:Key="Pu7">#FF723ECC</Color>
+            <Color x:Key="Pu8">#FF5627B3</Color>
+            <Color x:Key="Pu9">#FF371683</Color>
+            <Color x:Key="Pu10">#FF190A44</Color>
+            <Color x:Key="Br0">#FFFAF8F6</Color>
+            <Color x:Key="Br1">#FFF7F3F0</Color>
+            <Color x:Key="Br2">#FFEFE7E0</Color>
+            <Color x:Key="Br3">#FFE0CFC1</Color>
+            <Color x:Key="Br4">#FFD0B7A3</Color>
+            <Color x:Key="Br5">#FFC19D84</Color>
+            <Color x:Key="Br6">#FFA5816A</Color>
+            <Color x:Key="Br7">#FF856553</Color>
+            <Color x:Key="Br8">#FF634A3E</Color>
+            <Color x:Key="Br9">#FF423029</Color>
+            <Color x:Key="Br10">#FF211815</Color>
+            <Color x:Key="Si0">#FFF9FBFC</Color>
+            <Color x:Key="Si1">#FFF5F7FA</Color>
+            <Color x:Key="Si2">#FFEBEFF4</Color>
+            <Color x:Key="Si3">#FFD7E0EA</Color>
+            <Color x:Key="Si4">#FFC3D0DF</Color>
+            <Color x:Key="Si5">#FFAFC0D5</Color>
+            <Color x:Key="Si6">#FF8D9FB9</Color>
+            <Color x:Key="Si7">#FF6D7F9C</Color>
+            <Color x:Key="Si8">#FF4D5D7C</Color>
+            <Color x:Key="Si9">#FF323D54</Color>
+            <Color x:Key="Si10">#FF191E2B</Color>
+            <SolidColorBrush x:Key="Ga2Brush" Color="#FFE3E5E7" />
+            <SolidColorBrush x:Key="Wh0Brush" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="Pi4Brush" Color="#FFFF8CB0" />
+            <SolidColorBrush x:Key="Or1Brush" Color="#FFFFF0E3" />
+            <SolidColorBrush x:Key="Or5Brush" Color="#FFFF7F24" />
+            <!-- Semantic tokens -->
+            <Color x:Key="BrandPinkColor">#FFFF6699</Color>
+            <SolidColorBrush x:Key="BrandPinkBrush" Color="#FFFF6699" />
+            <Color x:Key="BrandPinkThinColor">#FFFFECF1</Color>
+            <SolidColorBrush x:Key="BrandPinkThinBrush" Color="#FFFFECF1" />
+            <Color x:Key="BrandBlueColor">#FF00AEEC</Color>
+            <SolidColorBrush x:Key="BrandBlueBrush" Color="#FF00AEEC" />
+            <Color x:Key="BrandBlueThinColor">#FFDFF6FD</Color>
+            <SolidColorBrush x:Key="BrandBlueThinBrush" Color="#FFDFF6FD" />
+            <Color x:Key="StressRedColor">#FFF85A54</Color>
+            <SolidColorBrush x:Key="StressRedBrush" Color="#FFF85A54" />
+            <Color x:Key="StressRedThinColor">#FFFEECEA</Color>
+            <SolidColorBrush x:Key="StressRedThinBrush" Color="#FFFEECEA" />
+            <Color x:Key="SuccessGreenColor">#FF2AC864</Color>
+            <SolidColorBrush x:Key="SuccessGreenBrush" Color="#FF2AC864" />
+            <Color x:Key="SuccessGreenThinColor">#FFE4F8EA</Color>
+            <SolidColorBrush x:Key="SuccessGreenThinBrush" Color="#FFE4F8EA" />
+            <Color x:Key="OperateOrangeColor">#FFFF7F24</Color>
+            <SolidColorBrush x:Key="OperateOrangeBrush" Color="#FFFF7F24" />
+            <Color x:Key="OperateOrangeThinColor">#FFFFF0E3</Color>
+            <SolidColorBrush x:Key="OperateOrangeThinBrush" Color="#FFFFF0E3" />
+            <Color x:Key="PayYellowColor">#FFFFB027</Color>
+            <SolidColorBrush x:Key="PayYellowBrush" Color="#FFFFB027" />
+            <Color x:Key="PayYellowThinColor">#FFFFF6E4</Color>
+            <SolidColorBrush x:Key="PayYellowThinBrush" Color="#FFFFF6E4" />
+            <Color x:Key="Bg1Color">#FFFFFFFF</Color>
+            <SolidColorBrush x:Key="Bg1Brush" Color="#FFFFFFFF" />
+            <Color x:Key="Bg2Color">#FFF6F7F8</Color>
+            <SolidColorBrush x:Key="Bg2Brush" Color="#FFF6F7F8" />
+            <Color x:Key="Bg3Color">#FFF1F2F3</Color>
+            <SolidColorBrush x:Key="Bg3Brush" Color="#FFF1F2F3" />
+            <Color x:Key="Bg1FloatColor">#FFFFFFFF</Color>
+            <SolidColorBrush x:Key="Bg1FloatBrush" Color="#FFFFFFFF" />
+            <Color x:Key="Bg2FloatColor">#FFF1F2F3</Color>
+            <SolidColorBrush x:Key="Bg2FloatBrush" Color="#FFF1F2F3" />
+            <Color x:Key="TextWhiteColor">#FFFFFFFF</Color>
+            <SolidColorBrush x:Key="TextWhiteBrush" Color="#FFFFFFFF" />
+            <Color x:Key="Text1Color">#FF18191C</Color>
+            <SolidColorBrush x:Key="Text1Brush" Color="#FF18191C" />
+            <Color x:Key="Text2Color">#FF61666D</Color>
+            <SolidColorBrush x:Key="Text2Brush" Color="#FF61666D" />
+            <Color x:Key="Text3Color">#FF9499A0</Color>
+            <SolidColorBrush x:Key="Text3Brush" Color="#FF9499A0" />
+            <Color x:Key="Text4Color">#FFC9CCD0</Color>
+            <SolidColorBrush x:Key="Text4Brush" Color="#FFC9CCD0" />
+            <Color x:Key="TextLinkColor">#FF008AC5</Color>
+            <SolidColorBrush x:Key="TextLinkBrush" Color="#FF008AC5" />
+            <Color x:Key="TextNoticeColor">#FFE58900</Color>
+            <SolidColorBrush x:Key="TextNoticeBrush" Color="#FFE58900" />
+            <Color x:Key="LineLightColor">#FFF1F2F3</Color>
+            <SolidColorBrush x:Key="LineLightBrush" Color="#FFF1F2F3" />
+            <Color x:Key="LineRegularColor">#FFE3E5E7</Color>
+            <SolidColorBrush x:Key="LineRegularBrush" Color="#FFE3E5E7" />
+            <Color x:Key="LineBoldColor">#FFC9CCD0</Color>
+            <SolidColorBrush x:Key="LineBoldBrush" Color="#FFC9CCD0" />
+            <Color x:Key="GraphWhiteColor">#FFFFFFFF</Color>
+            <SolidColorBrush x:Key="GraphWhiteBrush" Color="#FFFFFFFF" />
+            <Color x:Key="GraphBgThinColor">#FFF6F7F8</Color>
+            <SolidColorBrush x:Key="GraphBgThinBrush" Color="#FFF6F7F8" />
+            <Color x:Key="GraphBgRegularColor">#FFF1F2F3</Color>
+            <SolidColorBrush x:Key="GraphBgRegularBrush" Color="#FFF1F2F3" />
+            <Color x:Key="GraphBgThickColor">#FFE3E5E7</Color>
+            <SolidColorBrush x:Key="GraphBgThickBrush" Color="#FFE3E5E7" />
+            <Color x:Key="GraphWeakColor">#FFC9CCD0</Color>
+            <SolidColorBrush x:Key="GraphWeakBrush" Color="#FFC9CCD0" />
+            <Color x:Key="GraphMediumColor">#FF9499A0</Color>
+            <SolidColorBrush x:Key="GraphMediumBrush" Color="#FF9499A0" />
+            <Color x:Key="GraphIconColor">#FF61666D</Color>
+            <SolidColorBrush x:Key="GraphIconBrush" Color="#FF61666D" />
+            <Color x:Key="ShadowColor">#FF000000</Color>
+            <SolidColorBrush x:Key="ShadowBrush" Color="#FF000000" />
+            <Color x:Key="BrandPinkHoverColor">#FFFF8CB0</Color>
+            <SolidColorBrush x:Key="BrandPinkHoverBrush" Color="#FFFF8CB0" />
+            <Color x:Key="BrandPinkActiveColor">#FFE84B85</Color>
+            <SolidColorBrush x:Key="BrandPinkActiveBrush" Color="#FFE84B85" />
+            <Color x:Key="BrandPinkDisabledColor">#FFFFB3CA</Color>
+            <SolidColorBrush x:Key="BrandPinkDisabledBrush" Color="#FFFFB3CA" />
+            <Color x:Key="BrandBlueHoverColor">#FF40C5F1</Color>
+            <SolidColorBrush x:Key="BrandBlueHoverBrush" Color="#FF40C5F1" />
+            <Color x:Key="BrandBlueActiveColor">#FF008AC5</Color>
+            <SolidColorBrush x:Key="BrandBlueActiveBrush" Color="#FF008AC5" />
+            <Color x:Key="BrandBlueDisabledColor">#FF80DAF6</Color>
+            <SolidColorBrush x:Key="BrandBlueDisabledBrush" Color="#FF80DAF6" />
+            <Color x:Key="StressRedHoverColor">#FFFA857F</Color>
+            <SolidColorBrush x:Key="StressRedHoverBrush" Color="#FFFA857F" />
+            <Color x:Key="StressRedActiveColor">#FFE23D3D</Color>
+            <SolidColorBrush x:Key="StressRedActiveBrush" Color="#FFE23D3D" />
+            <Color x:Key="StressRedDisabledColor">#FFFCAFAA</Color>
+            <SolidColorBrush x:Key="StressRedDisabledBrush" Color="#FFFCAFAA" />
+            <Color x:Key="TextHoverColor">#FF797F87</Color>
+            <SolidColorBrush x:Key="TextHoverBrush" Color="#FF797F87" />
+            <Color x:Key="TextActiveColor">#FF61666D</Color>
+            <SolidColorBrush x:Key="TextActiveBrush" Color="#FF61666D" />
+            <Color x:Key="TextDisabledColor">#FFC9CCD0</Color>
+            <SolidColorBrush x:Key="TextDisabledBrush" Color="#FFC9CCD0" />
+            <Color x:Key="LineBorderColor">#FFC9CCD0</Color>
+            <SolidColorBrush x:Key="LineBorderBrush" Color="#FFC9CCD0" />
+            <Color x:Key="LineBolderHoverColor">#FFE3E5E7</Color>
+            <SolidColorBrush x:Key="LineBolderHoverBrush" Color="#FFE3E5E7" />
+            <Color x:Key="LineBolderActiveColor">#FFAEB3B9</Color>
+            <SolidColorBrush x:Key="LineBolderActiveBrush" Color="#FFAEB3B9" />
+            <Color x:Key="LineBolderDisabledColor">#FFF1F2F3</Color>
+            <SolidColorBrush x:Key="LineBolderDisabledBrush" Color="#FFF1F2F3" />
+            <SolidColorBrush x:Key="ScrollThumbBrush" Color="#4D9499A0" />
+            <SolidColorBrush x:Key="ScrollThumbPointerOverBrush" Color="#669499A0" />
+            <SolidColorBrush x:Key="ScrollThumbPressedBrush" Color="#809499A0" />
+            <SolidColorBrush x:Key="PageScrollThumbBrush" Color="#809499A0" />
+            <SolidColorBrush x:Key="PageScrollThumbPointerOverBrush" Color="#999499A0" />
+            <SolidColorBrush x:Key="PageScrollThumbPressedBrush" Color="#B39499A0" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+            <!-- Base palette -->
+            <Color x:Key="Ga0">#FF0D0D0E</Color>
+            <Color x:Key="Ga0_s">#FF1E2022</Color>
+            <Color x:Key="Ga0_t">#FF1E2022</Color>
+            <Color x:Key="Ga1">#FF000000</Color>
+            <Color x:Key="Ga1_s">#FF232527</Color>
+            <Color x:Key="Ga1_t">#FF232527</Color>
+            <Color x:Key="Ga1_e">#FF232527</Color>
+            <Color x:Key="Ga2">#FF2F3134</Color>
+            <Color x:Key="Ga2_t">#FF2F3134</Color>
+            <Color x:Key="Ga3">#FF46494D</Color>
+            <Color x:Key="Ga3_t">#FF46494D</Color>
+            <Color x:Key="Ga4">#FF5E6267</Color>
+            <Color x:Key="Ga4_t">#FF5E6267</Color>
+            <Color x:Key="Ga5">#FF757A81</Color>
+            <Color x:Key="Ga5_t">#FF757A81</Color>
+            <Color x:Key="Ga6">#FF8B9097</Color>
+            <Color x:Key="Ga6_t">#FF8B9097</Color>
+            <Color x:Key="Ga7">#FFA2A7AE</Color>
+            <Color x:Key="Ga7_t">#FFA2A7AE</Color>
+            <Color x:Key="Ga8">#FFB9BDC2</Color>
+            <Color x:Key="Ga8_t">#FFB9BDC2</Color>
+            <Color x:Key="Ga9">#FFD0D3D7</Color>
+            <Color x:Key="Ga9_t">#FFD0D3D7</Color>
+            <Color x:Key="Ga10">#FFE7E9EB</Color>
+            <Color x:Key="Ga10_t">#FFE7E9EB</Color>
+            <Color x:Key="Ga11">#FF242628</Color>
+            <Color x:Key="Ga12">#FF1F2022</Color>
+            <Color x:Key="Wh0">#FF17181A</Color>
+            <Color x:Key="Wh0_t">#FF17181A</Color>
+            <Color x:Key="Ba0">#FF000000</Color>
+            <Color x:Key="Ba0_s">#FFFFFFFF</Color>
+            <Color x:Key="Ba0_t">#FF000000</Color>
+            <Color x:Key="Pi0">#FF26161C</Color>
+            <Color x:Key="Pi1">#FF2F1A22</Color>
+            <Color x:Key="Pi2">#FF472030</Color>
+            <Color x:Key="Pi3">#FF76304B</Color>
+            <Color x:Key="Pi4">#FFA73E65</Color>
+            <Color x:Key="Pi5">#FFD44E7D</Color>
+            <Color x:Key="Pi5_t">#FFD44E7D</Color>
+            <Color x:Key="Pi6">#FFDC6D94</Color>
+            <Color x:Key="Pi7">#FFE38CAA</Color>
+            <Color x:Key="Pi8">#FFEBABC1</Color>
+            <Color x:Key="Pi9">#FFF2CAD8</Color>
+            <Color x:Key="Pi10">#FFFAE9EF</Color>
+            <Color x:Key="Ma0">#FF261525</Color>
+            <Color x:Key="Ma1">#FF2E182D</Color>
+            <Color x:Key="Ma2">#FF461C43</Color>
+            <Color x:Key="Ma3">#FF72296C</Color>
+            <Color x:Key="Ma4">#FFA13396</Color>
+            <Color x:Key="Ma5">#FFCB41BB</Color>
+            <Color x:Key="Ma6">#FFD462C7</Color>
+            <Color x:Key="Ma7">#FFDD83D3</Color>
+            <Color x:Key="Ma8">#FFE6A4DE</Color>
+            <Color x:Key="Ma9">#FFEFC5EA</Color>
+            <Color x:Key="Ma10">#FFF8E6F6</Color>
+            <Color x:Key="Re0">#FF261314</Color>
+            <Color x:Key="Re1">#FF2E1617</Color>
+            <Color x:Key="Re2">#FF471A1C</Color>
+            <Color x:Key="Re3">#FF742728</Color>
+            <Color x:Key="Re4">#FFA63131</Color>
+            <Color x:Key="Re5">#FFD1403E</Color>
+            <Color x:Key="Re6">#FFD9615F</Color>
+            <Color x:Key="Re7">#FFE18281</Color>
+            <Color x:Key="Re8">#FFE9A3A2</Color>
+            <Color x:Key="Re9">#FFF1C5C4</Color>
+            <Color x:Key="Re10">#FFF9E5E5</Color>
+            <Color x:Key="Or0">#FF28180F</Color>
+            <Color x:Key="Or1">#FF301B10</Color>
+            <Color x:Key="Or2">#FF4A230E</Color>
+            <Color x:Key="Or3">#FF783610</Color>
+            <Color x:Key="Or4">#FFA9490D</Color>
+            <Color x:Key="Or5">#FFD66011</Color>
+            <Color x:Key="Or6">#FFDD7C3A</Color>
+            <Color x:Key="Or7">#FFE49764</Color>
+            <Color x:Key="Or8">#FFEBB38D</Color>
+            <Color x:Key="Or9">#FFF2CEB6</Color>
+            <Color x:Key="Or10">#FFFAEADF</Color>
+            <Color x:Key="Ye0">#FF2A1E0F</Color>
+            <Color x:Key="Ye1">#FF342410</Color>
+            <Color x:Key="Ye2">#FF4D300B</Color>
+            <Color x:Key="Ye3">#FF7C4C08</Color>
+            <Color x:Key="Ye4">#FFAD6800</Color>
+            <Color x:Key="Ye5">#FFDB8700</Color>
+            <Color x:Key="Ye6">#FFE19C2C</Color>
+            <Color x:Key="Ye7">#FFE7B158</Color>
+            <Color x:Key="Ye8">#FFEEC584</Color>
+            <Color x:Key="Ye9">#FFF4DAB1</Color>
+            <Color x:Key="Ye10">#FFFAEFDD</Color>
+            <Color x:Key="Ly0">#FF2A2310</Color>
+            <Color x:Key="Ly1">#FF332A11</Color>
+            <Color x:Key="Ly2">#FF49390C</Color>
+            <Color x:Key="Ly3">#FF745909</Color>
+            <Color x:Key="Ly4">#FFA27C00</Color>
+            <Color x:Key="Ly5">#FFCCA000</Color>
+            <Color x:Key="Ly6">#FFD5B02C</Color>
+            <Color x:Key="Ly7">#FFDEC158</Color>
+            <Color x:Key="Ly8">#FFE7D184</Color>
+            <Color x:Key="Ly9">#FFEFE2B1</Color>
+            <Color x:Key="Ly10">#FFF8F2DD</Color>
+            <Color x:Key="Lg0">#FF19220F</Color>
+            <Color x:Key="Lg1">#FF1E2911</Color>
+            <Color x:Key="Lg2">#FF273C0E</Color>
+            <Color x:Key="Lg3">#FF3C600F</Color>
+            <Color x:Key="Lg4">#FF50840B</Color>
+            <Color x:Key="Lg5">#FF67A70E</Color>
+            <Color x:Key="Lg6">#FF81B638</Color>
+            <Color x:Key="Lg7">#FF9CC562</Color>
+            <Color x:Key="Lg8">#FFB6D58B</Color>
+            <Color x:Key="Lg9">#FFD0E4B5</Color>
+            <Color x:Key="Lg10">#FFEBF3DF</Color>
+            <Color x:Key="Gr0">#FF102017</Color>
+            <Color x:Key="Gr1">#FF11271B</Color>
+            <Color x:Key="Gr2">#FF123923</Color>
+            <Color x:Key="Gr3">#FF175C34</Color>
+            <Color x:Key="Gr4">#FF198042</Color>
+            <Color x:Key="Gr5">#FF1FA251</Color>
+            <Color x:Key="Gr6">#FF46B26F</Color>
+            <Color x:Key="Gr7">#FF6DC28D</Color>
+            <Color x:Key="Gr8">#FF93D2AB</Color>
+            <Color x:Key="Gr9">#FFBAE2C9</Color>
+            <Color x:Key="Gr10">#FFE1F3E8</Color>
+            <Color x:Key="Cy0">#FF0C1F20</Color>
+            <Color x:Key="Cy1">#FF0D2627</Color>
+            <Color x:Key="Cy2">#FF093739</Color>
+            <Color x:Key="Cy3">#FF085B5C</Color>
+            <Color x:Key="Cy4">#FF028080</Color>
+            <Color x:Key="Cy5">#FF03A29F</Color>
+            <Color x:Key="Cy6">#FF2FB2B0</Color>
+            <Color x:Key="Cy7">#FF5AC2C0</Color>
+            <Color x:Key="Cy8">#FF86D2D1</Color>
+            <Color x:Key="Cy9">#FFB2E2E1</Color>
+            <Color x:Key="Cy10">#FFDDF3F3</Color>
+            <Color x:Key="Lb0">#FF0A1B23</Color>
+            <Color x:Key="Lb1">#FF0B202A</Color>
+            <Color x:Key="Lb2">#FF082D40</Color>
+            <Color x:Key="Lb3">#FF064A69</Color>
+            <Color x:Key="Lb4">#FF006996</Color>
+            <Color x:Key="Lb5">#FF0087BD</Color>
+            <Color x:Key="Lb6">#FF2C9CC8</Color>
+            <Color x:Key="Lb7">#FF58B1D4</Color>
+            <Color x:Key="Lb8">#FF84C5DF</Color>
+            <Color x:Key="Lb9">#FFB1DBEB</Color>
+            <Color x:Key="Lb10">#FFDDEFF6</Color>
+            <Color x:Key="Bl0">#FF151826</Color>
+            <Color x:Key="Bl1">#FF181C2F</Color>
+            <Color x:Key="Bl2">#FF1F2748</Color>
+            <Color x:Key="Bl3">#FF2E3C76</Color>
+            <Color x:Key="Bl4">#FF3B53A8</Color>
+            <Color x:Key="Bl5">#FF4B6BD4</Color>
+            <Color x:Key="Bl6">#FF6A85DB</Color>
+            <Color x:Key="Bl7">#FF899EE3</Color>
+            <Color x:Key="Bl8">#FFA9B8EA</Color>
+            <Color x:Key="Bl9">#FFC8D2F2</Color>
+            <Color x:Key="Bl10">#FFE7EBF9</Color>
+            <Color x:Key="Pu0">#FF1D1628</Color>
+            <Color x:Key="Pu1">#FF221A31</Color>
+            <Color x:Key="Pu2">#FF31214C</Color>
+            <Color x:Key="Pu3">#FF4E317D</Color>
+            <Color x:Key="Pu4">#FF6D3FB1</Color>
+            <Color x:Key="Pu5">#FF8C50E0</Color>
+            <Color x:Key="Pu6">#FFA06EE5</Color>
+            <Color x:Key="Pu7">#FFB48DEB</Color>
+            <Color x:Key="Pu8">#FFC8ABF0</Color>
+            <Color x:Key="Pu9">#FFDBC9F5</Color>
+            <Color x:Key="Pu10">#FFF0E8FB</Color>
+            <Color x:Key="Br0">#FF211D1B</Color>
+            <Color x:Key="Br1">#FF282320</Color>
+            <Color x:Key="Br2">#FF382F2A</Color>
+            <Color x:Key="Br3">#FF59483F</Color>
+            <Color x:Key="Br4">#FF7A6154</Color>
+            <Color x:Key="Br5">#FF9A7C6A</Color>
+            <Color x:Key="Br6">#FFAC9384</Color>
+            <Color x:Key="Br7">#FFBDA99E</Color>
+            <Color x:Key="Br8">#FFCEBFB7</Color>
+            <Color x:Key="Br9">#FFE0D7D1</Color>
+            <Color x:Key="Br10">#FFF2EEEB</Color>
+            <Color x:Key="Si0">#FF212325</Color>
+            <Color x:Key="Si1">#FF27292C</Color>
+            <Color x:Key="Si2">#FF36393F</Color>
+            <Color x:Key="Si3">#FF535962</Color>
+            <Color x:Key="Si4">#FF6F7987</Color>
+            <Color x:Key="Si5">#FF8C99AA</Color>
+            <Color x:Key="Si6">#FFA0ABB9</Color>
+            <Color x:Key="Si7">#FFB4BCC7</Color>
+            <Color x:Key="Si8">#FFC8CED6</Color>
+            <Color x:Key="Si9">#FFDCE0E5</Color>
+            <Color x:Key="Si10">#FFF0F2F4</Color>
+            <SolidColorBrush x:Key="Ga2Brush" Color="#FF2F3134" />
+            <SolidColorBrush x:Key="Wh0Brush" Color="#FF17181A" />
+            <SolidColorBrush x:Key="Pi4Brush" Color="#FFA73E65" />
+            <SolidColorBrush x:Key="Or1Brush" Color="#FF301B10" />
+            <SolidColorBrush x:Key="Or5Brush" Color="#FFD66011" />
+            <!-- Semantic tokens -->
+            <Color x:Key="BrandPinkColor">#FFD44E7D</Color>
+            <SolidColorBrush x:Key="BrandPinkBrush" Color="#FFD44E7D" />
+            <Color x:Key="BrandPinkThinColor">#FF2F1A22</Color>
+            <SolidColorBrush x:Key="BrandPinkThinBrush" Color="#FF2F1A22" />
+            <Color x:Key="BrandBlueColor">#FF0087BD</Color>
+            <SolidColorBrush x:Key="BrandBlueBrush" Color="#FF0087BD" />
+            <Color x:Key="BrandBlueThinColor">#FF0B202A</Color>
+            <SolidColorBrush x:Key="BrandBlueThinBrush" Color="#FF0B202A" />
+            <Color x:Key="StressRedColor">#FFD1403E</Color>
+            <SolidColorBrush x:Key="StressRedBrush" Color="#FFD1403E" />
+            <Color x:Key="StressRedThinColor">#FF2E1617</Color>
+            <SolidColorBrush x:Key="StressRedThinBrush" Color="#FF2E1617" />
+            <Color x:Key="SuccessGreenColor">#FF1FA251</Color>
+            <SolidColorBrush x:Key="SuccessGreenBrush" Color="#FF1FA251" />
+            <Color x:Key="SuccessGreenThinColor">#FF11271B</Color>
+            <SolidColorBrush x:Key="SuccessGreenThinBrush" Color="#FF11271B" />
+            <Color x:Key="OperateOrangeColor">#FFD66011</Color>
+            <SolidColorBrush x:Key="OperateOrangeBrush" Color="#FFD66011" />
+            <Color x:Key="OperateOrangeThinColor">#FF301B10</Color>
+            <SolidColorBrush x:Key="OperateOrangeThinBrush" Color="#FF301B10" />
+            <Color x:Key="PayYellowColor">#FFDB8700</Color>
+            <SolidColorBrush x:Key="PayYellowBrush" Color="#FFDB8700" />
+            <Color x:Key="PayYellowThinColor">#FF342410</Color>
+            <SolidColorBrush x:Key="PayYellowThinBrush" Color="#FF342410" />
+            <Color x:Key="Bg1Color">#FF17181A</Color>
+            <SolidColorBrush x:Key="Bg1Brush" Color="#FF17181A" />
+            <Color x:Key="Bg2Color">#FF0D0D0E</Color>
+            <SolidColorBrush x:Key="Bg2Brush" Color="#FF0D0D0E" />
+            <Color x:Key="Bg3Color">#FF000000</Color>
+            <SolidColorBrush x:Key="Bg3Brush" Color="#FF000000" />
+            <Color x:Key="Bg1FloatColor">#FF242628</Color>
+            <SolidColorBrush x:Key="Bg1FloatBrush" Color="#FF242628" />
+            <Color x:Key="Bg2FloatColor">#FF1F2022</Color>
+            <SolidColorBrush x:Key="Bg2FloatBrush" Color="#FF1F2022" />
+            <Color x:Key="TextWhiteColor">#FFFFFFFF</Color>
+            <SolidColorBrush x:Key="TextWhiteBrush" Color="#FFFFFFFF" />
+            <Color x:Key="Text1Color">#FFE7E9EB</Color>
+            <SolidColorBrush x:Key="Text1Brush" Color="#FFE7E9EB" />
+            <Color x:Key="Text2Color">#FFA2A7AE</Color>
+            <SolidColorBrush x:Key="Text2Brush" Color="#FFA2A7AE" />
+            <Color x:Key="Text3Color">#FF757A81</Color>
+            <SolidColorBrush x:Key="Text3Brush" Color="#FF757A81" />
+            <Color x:Key="Text4Color">#FF46494D</Color>
+            <SolidColorBrush x:Key="Text4Brush" Color="#FF46494D" />
+            <Color x:Key="TextLinkColor">#FF2C9CC8</Color>
+            <SolidColorBrush x:Key="TextLinkBrush" Color="#FF2C9CC8" />
+            <Color x:Key="TextNoticeColor">#FFE19C2C</Color>
+            <SolidColorBrush x:Key="TextNoticeBrush" Color="#FFE19C2C" />
+            <Color x:Key="LineLightColor">#FF232527</Color>
+            <SolidColorBrush x:Key="LineLightBrush" Color="#FF232527" />
+            <Color x:Key="LineRegularColor">#FF2F3134</Color>
+            <SolidColorBrush x:Key="LineRegularBrush" Color="#FF2F3134" />
+            <Color x:Key="LineBoldColor">#FF46494D</Color>
+            <SolidColorBrush x:Key="LineBoldBrush" Color="#FF46494D" />
+            <Color x:Key="GraphWhiteColor">#FFFFFFFF</Color>
+            <SolidColorBrush x:Key="GraphWhiteBrush" Color="#FFFFFFFF" />
+            <Color x:Key="GraphBgThinColor">#FF1E2022</Color>
+            <SolidColorBrush x:Key="GraphBgThinBrush" Color="#FF1E2022" />
+            <Color x:Key="GraphBgRegularColor">#FF232527</Color>
+            <SolidColorBrush x:Key="GraphBgRegularBrush" Color="#FF232527" />
+            <Color x:Key="GraphBgThickColor">#FF2F3134</Color>
+            <SolidColorBrush x:Key="GraphBgThickBrush" Color="#FF2F3134" />
+            <Color x:Key="GraphWeakColor">#FF46494D</Color>
+            <SolidColorBrush x:Key="GraphWeakBrush" Color="#FF46494D" />
+            <Color x:Key="GraphMediumColor">#FF757A81</Color>
+            <SolidColorBrush x:Key="GraphMediumBrush" Color="#FF757A81" />
+            <Color x:Key="GraphIconColor">#FFA2A7AE</Color>
+            <SolidColorBrush x:Key="GraphIconBrush" Color="#FFA2A7AE" />
+            <Color x:Key="ShadowColor">#FF000000</Color>
+            <SolidColorBrush x:Key="ShadowBrush" Color="#FF000000" />
+            <Color x:Key="BrandPinkHoverColor">#FFA73E65</Color>
+            <SolidColorBrush x:Key="BrandPinkHoverBrush" Color="#FFA73E65" />
+            <Color x:Key="BrandPinkActiveColor">#FFDC6D94</Color>
+            <SolidColorBrush x:Key="BrandPinkActiveBrush" Color="#FFDC6D94" />
+            <Color x:Key="BrandPinkDisabledColor">#FF76304B</Color>
+            <SolidColorBrush x:Key="BrandPinkDisabledBrush" Color="#FF76304B" />
+            <Color x:Key="BrandBlueHoverColor">#FF006996</Color>
+            <SolidColorBrush x:Key="BrandBlueHoverBrush" Color="#FF006996" />
+            <Color x:Key="BrandBlueActiveColor">#FF2C9CC8</Color>
+            <SolidColorBrush x:Key="BrandBlueActiveBrush" Color="#FF2C9CC8" />
+            <Color x:Key="BrandBlueDisabledColor">#FF064A69</Color>
+            <SolidColorBrush x:Key="BrandBlueDisabledBrush" Color="#FF064A69" />
+            <Color x:Key="StressRedHoverColor">#FFA63131</Color>
+            <SolidColorBrush x:Key="StressRedHoverBrush" Color="#FFA63131" />
+            <Color x:Key="StressRedActiveColor">#FFD9615F</Color>
+            <SolidColorBrush x:Key="StressRedActiveBrush" Color="#FFD9615F" />
+            <Color x:Key="StressRedDisabledColor">#FF742728</Color>
+            <SolidColorBrush x:Key="StressRedDisabledBrush" Color="#FF742728" />
+            <Color x:Key="TextHoverColor">#FF8B9097</Color>
+            <SolidColorBrush x:Key="TextHoverBrush" Color="#FF8B9097" />
+            <Color x:Key="TextActiveColor">#FFA2A7AE</Color>
+            <SolidColorBrush x:Key="TextActiveBrush" Color="#FFA2A7AE" />
+            <Color x:Key="TextDisabledColor">#FF46494D</Color>
+            <SolidColorBrush x:Key="TextDisabledBrush" Color="#FF46494D" />
+            <Color x:Key="LineBorderColor">#FF46494D</Color>
+            <SolidColorBrush x:Key="LineBorderBrush" Color="#FF46494D" />
+            <Color x:Key="LineBolderHoverColor">#FF2F3134</Color>
+            <SolidColorBrush x:Key="LineBolderHoverBrush" Color="#FF2F3134" />
+            <Color x:Key="LineBolderActiveColor">#FF5E6267</Color>
+            <SolidColorBrush x:Key="LineBolderActiveBrush" Color="#FF5E6267" />
+            <Color x:Key="LineBolderDisabledColor">#FF232527</Color>
+            <SolidColorBrush x:Key="LineBolderDisabledBrush" Color="#FF232527" />
+            <SolidColorBrush x:Key="ScrollThumbBrush" Color="#4D757A81" />
+            <SolidColorBrush x:Key="ScrollThumbPointerOverBrush" Color="#66757A81" />
+            <SolidColorBrush x:Key="ScrollThumbPressedBrush" Color="#80757A81" />
+            <SolidColorBrush x:Key="PageScrollThumbBrush" Color="#80757A81" />
+            <SolidColorBrush x:Key="PageScrollThumbPointerOverBrush" Color="#99757A81" />
+            <SolidColorBrush x:Key="PageScrollThumbPressedBrush" Color="#B3757A81" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+
+    <!-- Theme-independent colors (suffix _u) -->
+    <Color x:Key="Ga0_u">#FFF6F7F8</Color>
+    <Color x:Key="Ga0_s_u">#FFF6F7F8</Color>
+    <Color x:Key="Ga0_t_u">#FFF6F7F8</Color>
+    <Color x:Key="Ga1_u">#FFF1F2F3</Color>
+    <Color x:Key="Ga1_s_u">#FFF1F2F3</Color>
+    <Color x:Key="Ga1_t_u">#FFF1F2F3</Color>
+    <Color x:Key="Ga1_e_u">#FFF1F2F3</Color>
+    <Color x:Key="Ga2_u">#FFE3E5E7</Color>
+    <Color x:Key="Ga2_t_u">#FFE3E5E7</Color>
+    <Color x:Key="Ga3_u">#FFC9CCD0</Color>
+    <Color x:Key="Ga3_t_u">#FFC9CCD0</Color>
+    <Color x:Key="Ga4_u">#FFAEB3B9</Color>
+    <Color x:Key="Ga4_t_u">#FFAEB3B9</Color>
+    <Color x:Key="Ga5_u">#FF9499A0</Color>
+    <Color x:Key="Ga5_t_u">#FF9499A0</Color>
+    <Color x:Key="Ga6_u">#FF797F87</Color>
+    <Color x:Key="Ga6_t_u">#FF797F87</Color>
+    <Color x:Key="Ga7_u">#FF61666D</Color>
+    <Color x:Key="Ga7_t_u">#FF61666D</Color>
+    <Color x:Key="Ga8_u">#FF484C53</Color>
+    <Color x:Key="Ga8_t_u">#FF484C53</Color>
+    <Color x:Key="Ga9_u">#FF2F3238</Color>
+    <Color x:Key="Ga9_t_u">#FF2F3238</Color>
+    <Color x:Key="Ga10_u">#FF18191C</Color>
+    <Color x:Key="Ga10_t_u">#FF18191C</Color>
+    <Color x:Key="Ga11_u">#FFFFFFFF</Color>
+    <Color x:Key="Ga12_u">#FFF1F2F3</Color>
+    <Color x:Key="Wh0_u">#FFFFFFFF</Color>
+    <Color x:Key="Wh0_t_u">#FFFFFFFF</Color>
+    <Color x:Key="Ba0_u">#FF000000</Color>
+    <Color x:Key="Ba0_s_u">#FF000000</Color>
+    <Color x:Key="Ba0_t_u">#FF000000</Color>
+    <Color x:Key="Pi0_u">#FFFFF3F6</Color>
+    <Color x:Key="Pi1_u">#FFFFECF1</Color>
+    <Color x:Key="Pi2_u">#FFFFD9E4</Color>
+    <Color x:Key="Pi3_u">#FFFFB3CA</Color>
+    <Color x:Key="Pi4_u">#FFFF8CB0</Color>
+    <Color x:Key="Pi5_u">#FFFF6699</Color>
+    <Color x:Key="Pi5_t_u">#FFFF6699</Color>
+    <Color x:Key="Pi6_u">#FFE84B85</Color>
+    <Color x:Key="Pi7_u">#FFD03171</Color>
+    <Color x:Key="Pi8_u">#FFAD1C5B</Color>
+    <Color x:Key="Pi9_u">#FF771141</Color>
+    <Color x:Key="Pi10_u">#FF3F0723</Color>
+    <Color x:Key="Ma0_u">#FFFEF3FC</Color>
+    <Color x:Key="Ma1_u">#FFFDEBFA</Color>
+    <Color x:Key="Ma2_u">#FFFBD7F4</Color>
+    <Color x:Key="Ma3_u">#FFF7AEEB</Color>
+    <Color x:Key="Ma4_u">#FFF286E2</Color>
+    <Color x:Key="Ma5_u">#FFEE5DDB</Color>
+    <Color x:Key="Ma6_u">#FFDA41CB</Color>
+    <Color x:Key="Ma7_u">#FFC525BA</Color>
+    <Color x:Key="Ma8_u">#FF9B1797</Color>
+    <Color x:Key="Ma9_u">#FF670F67</Color>
+    <Color x:Key="Ma10_u">#FF330834</Color>
+    <Color x:Key="Re0_u">#FFFEF3F2</Color>
+    <Color x:Key="Re1_u">#FFFEECEA</Color>
+    <Color x:Key="Re2_u">#FFFDD7D4</Color>
+    <Color x:Key="Re3_u">#FFFCAFAA</Color>
+    <Color x:Key="Re4_u">#FFFA857F</Color>
+    <Color x:Key="Re5_u">#FFF85A54</Color>
+    <Color x:Key="Re6_u">#FFE23D3D</Color>
+    <Color x:Key="Re7_u">#FFC9272C</Color>
+    <Color x:Key="Re8_u">#FF9F1922</Color>
+    <Color x:Key="Re9_u">#FF710E18</Color>
+    <Color x:Key="Re10_u">#FF3B060D</Color>
+    <Color x:Key="Or0_u">#FFFFF6EE</Color>
+    <Color x:Key="Or1_u">#FFFFF0E3</Color>
+    <Color x:Key="Or2_u">#FFFFE1C7</Color>
+    <Color x:Key="Or3_u">#FFFFC18F</Color>
+    <Color x:Key="Or4_u">#FFFFA058</Color>
+    <Color x:Key="Or5_u">#FFFF7F24</Color>
+    <Color x:Key="Or6_u">#FFE95B03</Color>
+    <Color x:Key="Or7_u">#FFBB4100</Color>
+    <Color x:Key="Or8_u">#FF8D2D00</Color>
+    <Color x:Key="Or9_u">#FF5E1B00</Color>
+    <Color x:Key="Or10_u">#FF2F0C00</Color>
+    <Color x:Key="Ye0_u">#FFFFFAEF</Color>
+    <Color x:Key="Ye1_u">#FFFFF6E4</Color>
+    <Color x:Key="Ye2_u">#FFFFEEC9</Color>
+    <Color x:Key="Ye3_u">#FFFFDB93</Color>
+    <Color x:Key="Ye4_u">#FFFFC65D</Color>
+    <Color x:Key="Ye5_u">#FFFFB027</Color>
+    <Color x:Key="Ye6_u">#FFE58900</Color>
+    <Color x:Key="Ye7_u">#FFB76800</Color>
+    <Color x:Key="Ye8_u">#FF8A4A00</Color>
+    <Color x:Key="Ye9_u">#FF5B2E00</Color>
+    <Color x:Key="Ye10_u">#FF2F1600</Color>
+    <Color x:Key="Ly0_u">#FFFFFCEC</Color>
+    <Color x:Key="Ly1_u">#FFFFFADF</Color>
+    <Color x:Key="Ly2_u">#FFFFF5BF</Color>
+    <Color x:Key="Ly3_u">#FFFFEA80</Color>
+    <Color x:Key="Ly4_u">#FFFFDC40</Color>
+    <Color x:Key="Ly5_u">#FFFFCC00</Color>
+    <Color x:Key="Ly6_u">#FFD5A300</Color>
+    <Color x:Key="Ly7_u">#FFAA7D00</Color>
+    <Color x:Key="Ly8_u">#FF805A00</Color>
+    <Color x:Key="Ly9_u">#FF553900</Color>
+    <Color x:Key="Ly10_u">#FF2B1B00</Color>
+    <Color x:Key="Lg0_u">#FFF7FBEF</Color>
+    <Color x:Key="Lg1_u">#FFF2F9E4</Color>
+    <Color x:Key="Lg2_u">#FFE3F2C8</Color>
+    <Color x:Key="Lg3_u">#FFC7E691</Color>
+    <Color x:Key="Lg4_u">#FFA9D95B</Color>
+    <Color x:Key="Lg5_u">#FF88CC24</Color>
+    <Color x:Key="Lg6_u">#FF66B105</Color>
+    <Color x:Key="Lg7_u">#FF4E8E04</Color>
+    <Color x:Key="Lg8_u">#FF376A03</Color>
+    <Color x:Key="Lg9_u">#FF224702</Color>
+    <Color x:Key="Lg10_u">#FF102301</Color>
+    <Color x:Key="Gr0_u">#FFEFFBF3</Color>
+    <Color x:Key="Gr1_u">#FFE4F8EA</Color>
+    <Color x:Key="Gr2_u">#FFCAF1D6</Color>
+    <Color x:Key="Gr3_u">#FF95E4AF</Color>
+    <Color x:Key="Gr4_u">#FF5FD689</Color>
+    <Color x:Key="Gr5_u">#FF2AC864</Color>
+    <Color x:Key="Gr6_u">#FF0EB350</Color>
+    <Color x:Key="Gr7_u">#FF089043</Color>
+    <Color x:Key="Gr8_u">#FF046E35</Color>
+    <Color x:Key="Gr9_u">#FF034926</Color>
+    <Color x:Key="Gr10_u">#FF012414</Color>
+    <Color x:Key="Cy0_u">#FFEDFBFB</Color>
+    <Color x:Key="Cy1_u">#FFE2F8F8</Color>
+    <Color x:Key="Cy2_u">#FFC4EFF0</Color>
+    <Color x:Key="Cy3_u">#FF89E1E1</Color>
+    <Color x:Key="Cy4_u">#FF4FD3D1</Color>
+    <Color x:Key="Cy5_u">#FF14C4BF</Color>
+    <Color x:Key="Cy6_u">#FF02AAAA</Color>
+    <Color x:Key="Cy7_u">#FF018488</Color>
+    <Color x:Key="Cy8_u">#FF015F66</Color>
+    <Color x:Key="Cy9_u">#FF013D44</Color>
+    <Color x:Key="Cy10_u">#FF001D22</Color>
+    <Color x:Key="Lb0_u">#FFECFAFE</Color>
+    <Color x:Key="Lb1_u">#FFDFF6FD</Color>
+    <Color x:Key="Lb2_u">#FFBFEDFA</Color>
+    <Color x:Key="Lb3_u">#FF80DAF6</Color>
+    <Color x:Key="Lb4_u">#FF40C5F1</Color>
+    <Color x:Key="Lb5_u">#FF00AEEC</Color>
+    <Color x:Key="Lb6_u">#FF008AC5</Color>
+    <Color x:Key="Lb7_u">#FF00699D</Color>
+    <Color x:Key="Lb8_u">#FF004B76</Color>
+    <Color x:Key="Lb9_u">#FF002F4F</Color>
+    <Color x:Key="Lb10_u">#FF001627</Color>
+    <Color x:Key="Bl0_u">#FFF3F5FF</Color>
+    <Color x:Key="Bl1_u">#FFEBEFFF</Color>
+    <Color x:Key="Bl2_u">#FFD7DFFF</Color>
+    <Color x:Key="Bl3_u">#FFB0C1FF</Color>
+    <Color x:Key="Bl4_u">#FF88A4FF</Color>
+    <Color x:Key="Bl5_u">#FF6188FF</Color>
+    <Color x:Key="Bl6_u">#FF4C6DE4</Color>
+    <Color x:Key="Bl7_u">#FF3752C8</Color>
+    <Color x:Key="Bl8_u">#FF2136AC</Color>
+    <Color x:Key="Bl9_u">#FF121F7F</Color>
+    <Color x:Key="Bl10_u">#FF080D41</Color>
+    <Color x:Key="Pu0_u">#FFF9F4FF</Color>
+    <Color x:Key="Pu1_u">#FFF6EDFF</Color>
+    <Color x:Key="Pu2_u">#FFEDDBFF</Color>
+    <Color x:Key="Pu3_u">#FFD8B6FF</Color>
+    <Color x:Key="Pu4_u">#FFC392FF</Color>
+    <Color x:Key="Pu5_u">#FFAC6DFF</Color>
+    <Color x:Key="Pu6_u">#FF8F56E4</Color>
+    <Color x:Key="Pu7_u">#FF723ECC</Color>
+    <Color x:Key="Pu8_u">#FF5627B3</Color>
+    <Color x:Key="Pu9_u">#FF371683</Color>
+    <Color x:Key="Pu10_u">#FF190A44</Color>
+    <Color x:Key="Br0_u">#FFFAF8F6</Color>
+    <Color x:Key="Br1_u">#FFF7F3F0</Color>
+    <Color x:Key="Br2_u">#FFEFE7E0</Color>
+    <Color x:Key="Br3_u">#FFE0CFC1</Color>
+    <Color x:Key="Br4_u">#FFD0B7A3</Color>
+    <Color x:Key="Br5_u">#FFC19D84</Color>
+    <Color x:Key="Br6_u">#FFA5816A</Color>
+    <Color x:Key="Br7_u">#FF856553</Color>
+    <Color x:Key="Br8_u">#FF634A3E</Color>
+    <Color x:Key="Br9_u">#FF423029</Color>
+    <Color x:Key="Br10_u">#FF211815</Color>
+    <Color x:Key="Si0_u">#FFF9FBFC</Color>
+    <Color x:Key="Si1_u">#FFF5F7FA</Color>
+    <Color x:Key="Si2_u">#FFEBEFF4</Color>
+    <Color x:Key="Si3_u">#FFD7E0EA</Color>
+    <Color x:Key="Si4_u">#FFC3D0DF</Color>
+    <Color x:Key="Si5_u">#FFAFC0D5</Color>
+    <Color x:Key="Si6_u">#FF8D9FB9</Color>
+    <Color x:Key="Si7_u">#FF6D7F9C</Color>
+    <Color x:Key="Si8_u">#FF4D5D7C</Color>
+    <Color x:Key="Si9_u">#FF323D54</Color>
+    <Color x:Key="Si10_u">#FF191E2B</Color>
+
+    <!-- Hard-coded colors shared by both themes -->
+    <SolidColorBrush x:Key="BadgeRedBrush" Color="#FFF04C49" />
+    <SolidColorBrush x:Key="SearchKeywordBrush" Color="#FFF25D8E" />
+    <SolidColorBrush x:Key="ToastBackgroundBrush" Color="#E62F3238" />
+    <SolidColorBrush x:Key="ErrorToastBackgroundBrush" Color="#CCE40C0C" />
+    <SolidColorBrush x:Key="DialogMaskBrush" Color="#8018191C" />
+    <SolidColorBrush x:Key="SwitchOffTrackBrush" Color="#FFDCDFE6" />
+    <SolidColorBrush x:Key="CoverPlaceholderBrush" Color="#FFEEEEEE" />
+    <SolidColorBrush x:Key="HoverLayerBrush" Color="#B3000000" />
+    <SolidColorBrush x:Key="ControlButtonBrush" Color="#4DFFFFFF" />
+</ResourceDictionary>

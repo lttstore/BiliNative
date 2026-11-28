@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="BiliNative.App.Player.Controls.EmotePanel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:BiliNative.App.Controls"
+    Width="340"
+    Height="268"
+    IsTabStop="False">
+
+    <UserControl.Resources>
+        <!--  Emote cell and package tab: hover graph_bg_thick, radius 4; the hover colour is a themed layer shown by the states.  -->
+        <Style x:Key="EmoteCellStyle" TargetType="Button">
+            <Setter Property="controls:HandCursor.IsEnabled" Value="True" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{ThemeResource Text1Brush}" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="IsTabStop" Value="False" />
+            <Setter Property="AllowFocusOnInteraction" Value="False" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid Background="{TemplateBinding Background}" CornerRadius="4">
+                            <Border
+                                x:Name="HoverFill"
+                                Background="{ThemeResource GraphBgThickBrush}"
+                                CornerRadius="4"
+                                Opacity="0" />
+                            <ContentPresenter
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Content="{TemplateBinding Content}"
+                                FontSize="{TemplateBinding FontSize}"
+                                Foreground="{TemplateBinding Foreground}" />
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal" />
+                                    <VisualState x:Name="PointerOver">
+                                        <VisualState.Setters>
+                                            <Setter Target="HoverFill.Opacity" Value="1" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Pressed">
+                                        <VisualState.Setters>
+                                            <Setter Target="HoverFill.Opacity" Value="1" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Disabled" />
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*" />
+            <RowDefinition Height="41" />
+        </Grid.RowDefinitions>
+
+        <!--  Emotes of the selected package  -->
+        <ScrollViewer x:Name="Scroller" HorizontalScrollMode="Disabled">
+            <ItemsRepeater
+                x:Name="EmoteRepeater"
+                Margin="10,8"
+                ElementPrepared="OnEmotePrepared">
+                <ItemsRepeater.ItemTemplate>
+                    <DataTemplate>
+                        <Button Click="OnEmoteClick" Style="{StaticResource EmoteCellStyle}" />
+                    </DataTemplate>
+                </ItemsRepeater.ItemTemplate>
+            </ItemsRepeater>
+        </ScrollViewer>
+
+        <!--  加载中… / 加载失败，点击重试  -->
+        <Button
+            x:Name="StatusButton"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Stretch"
+            AllowFocusOnInteraction="False"
+            Click="OnStatusClick"
+            IsTabStop="False"
+            Style="{StaticResource BiliBareButtonStyle}"
+            Visibility="Collapsed">
+            <TextBlock
+                x:Name="StatusText"
+                FontSize="13"
+                Foreground="{ThemeResource Text3Brush}" />
+        </Button>
+
+        <!--  Package tabs  -->
+        <Border
+            Grid.Row="1"
+            BorderBrush="{ThemeResource LineRegularBrush}"
+            BorderThickness="0,1,0,0">
+            <ScrollViewer
+                x:Name="TabScroller"
+                HorizontalScrollBarVisibility="Hidden"
+                HorizontalScrollMode="Enabled"
+                PointerWheelChanged="OnTabsWheel"
+                VerticalScrollBarVisibility="Disabled"
+                VerticalScrollMode="Disabled">
+                <StackPanel
+                    x:Name="Tabs"
+                    Padding="8,4"
+                    Orientation="Horizontal"
+                    Spacing="4" />
+            </ScrollViewer>
+        </Border>
+    </Grid>
+</UserControl>

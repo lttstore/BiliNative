@@ -1,0 +1,235 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="BiliNative.App.Pages.Mine.MineDownloadTab"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:BiliNative.App.Controls">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="ms-appx:///Controls/ButtonStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <DataTemplate x:Key="CompletedTemplate">
+                <controls:DownloadItemCard Entry="{Binding}" />
+            </DataTemplate>
+            <DataTemplate x:Key="TaskTemplate">
+                <controls:DownloadItemCard Entry="{Binding}" IsDownloading="True" />
+            </DataTemplate>
+
+            <!--  Sort dialog cell: 130x76, 10 padding, 110x70 thumbnail with a title strip  -->
+            <DataTemplate x:Key="SortItemTemplate">
+                <Grid
+                    Width="130"
+                    Height="76"
+                    Padding="10">
+                    <Grid
+                        Height="70"
+                        VerticalAlignment="Top"
+                        Background="{ThemeResource CoverPlaceholderBrush}"
+                        CornerRadius="8">
+                        <Image Source="{Binding CoverUri}" Stretch="UniformToFill" />
+                        <Border
+                            Padding="4,2"
+                            VerticalAlignment="Bottom"
+                            CornerRadius="0,0,8,8">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Offset="0" Color="#00000000" />
+                                    <GradientStop Offset="1" Color="#99000000" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <TextBlock
+                                FontSize="12"
+                                Foreground="{ThemeResource TextWhiteBrush}"
+                                Text="{Binding Title}"
+                                TextTrimming="CharacterEllipsis" />
+                        </Border>
+                    </Grid>
+                </Grid>
+            </DataTemplate>
+
+            <Style x:Key="SortItemStyle" TargetType="GridViewItem">
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Margin" Value="0" />
+                <Setter Property="MinWidth" Value="0" />
+                <Setter Property="MinHeight" Value="0" />
+                <Setter Property="IsTabStop" Value="False" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="GridViewItem">
+                            <ContentPresenter />
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <!--  .md-header: top 11, 30 high, 40 side padding  -->
+        <Grid
+            x:Name="HeaderRow"
+            Height="30"
+            Margin="0,11,0,0"
+            Padding="40,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Orientation="Horizontal">
+                <Grid
+                    x:Name="CompletedTab"
+                    controls:HandCursor.IsEnabled="True"
+                    Margin="0,0,40,0"
+                    Background="Transparent"
+                    PointerEntered="OnSubTabPointerEntered"
+                    PointerExited="OnSubTabPointerExited"
+                    Tapped="OnCompletedTabTapped">
+                    <TextBlock
+                        x:Name="CompletedTabText"
+                        VerticalAlignment="Center"
+                        FontSize="13"
+                        Foreground="{ThemeResource Text3Brush}"
+                        LineHeight="30"
+                        LineStackingStrategy="BlockLineHeight"
+                        Text="已缓存视频" />
+                </Grid>
+                <StackPanel
+                    x:Name="TasksTab"
+                    controls:HandCursor.IsEnabled="True"
+                    Margin="0,0,40,0"
+                    Background="Transparent"
+                    Orientation="Horizontal"
+                    PointerEntered="OnSubTabPointerEntered"
+                    PointerExited="OnSubTabPointerExited"
+                    Tapped="OnTasksTabTapped">
+                    <TextBlock
+                        x:Name="TasksTabText"
+                        VerticalAlignment="Center"
+                        FontSize="13"
+                        Foreground="{ThemeResource Text3Brush}"
+                        LineHeight="30"
+                        LineStackingStrategy="BlockLineHeight"
+                        Text="正在缓存" />
+                    <Border
+                        x:Name="TaskCountPill"
+                        Height="12"
+                        Margin="6,0,0,0"
+                        Padding="5,0"
+                        VerticalAlignment="Center"
+                        Background="{ThemeResource BadgeRedBrush}"
+                        CornerRadius="6"
+                        Visibility="Collapsed">
+                        <TextBlock
+                            x:Name="TaskCountText"
+                            VerticalAlignment="Center"
+                            FontSize="10"
+                            Foreground="{ThemeResource TextWhiteBrush}"
+                            LineHeight="10"
+                            LineStackingStrategy="BlockLineHeight" />
+                    </Border>
+                </StackPanel>
+            </StackPanel>
+
+            <!--  Search result count replaces the tabs while a query is active  -->
+            <TextBlock
+                x:Name="ResultCountText"
+                VerticalAlignment="Center"
+                FontSize="14"
+                Foreground="{ThemeResource Text2Brush}"
+                Visibility="Collapsed" />
+
+            <StackPanel
+                x:Name="CompletedOptions"
+                Grid.Column="1"
+                Orientation="Horizontal"
+                Spacing="10">
+                <Button
+                    x:Name="GroupSortButton"
+                    Click="OnGroupSortClick"
+                    Content="视频排序"
+                    Style="{StaticResource BiliOptionButtonStyle}" />
+                <Button
+                    x:Name="GroupMoreButton"
+                    Width="106"
+                    Content="更多操作"
+                    Style="{StaticResource BiliMenuButtonStyle}" />
+                <Button
+                    x:Name="PlayAllButton"
+                    Click="OnPlayAllClick"
+                    Style="{StaticResource BiliPinkButtonStyle}">
+                    <StackPanel Orientation="Horizontal" Spacing="5">
+                        <controls:BiliIcon
+                            Width="10"
+                            Height="14"
+                            VerticalAlignment="Center"
+                            Foreground="{ThemeResource TextWhiteBrush}"
+                            Glyph="ListPlayAll" />
+                        <TextBlock
+                            VerticalAlignment="Center"
+                            FontSize="14"
+                            Foreground="{ThemeResource TextWhiteBrush}"
+                            Text="播放全部" />
+                    </StackPanel>
+                </Button>
+            </StackPanel>
+
+            <StackPanel
+                x:Name="TaskOptions"
+                Grid.Column="1"
+                Orientation="Horizontal"
+                Spacing="10"
+                Visibility="Collapsed">
+                <Button
+                    x:Name="TaskSortButton"
+                    Click="OnTaskSortClick"
+                    Content="任务排序"
+                    Style="{StaticResource BiliOptionButtonStyle}" />
+                <Button
+                    x:Name="ParallelButton"
+                    Width="140"
+                    Content="同时下载个数"
+                    Style="{StaticResource BiliMenuButtonStyle}" />
+                <Button
+                    x:Name="TaskMoreButton"
+                    Width="106"
+                    Content="更多操作"
+                    Style="{StaticResource BiliMenuButtonStyle}" />
+            </StackPanel>
+        </Grid>
+
+        <!--  Completed list (已缓存视频)  -->
+        <StackPanel x:Name="CompletedPanel">
+            <Grid x:Name="CompletedGridHost" Padding="40,6,40,20">
+                <ItemsRepeater x:Name="CompletedRepeater" ItemTemplate="{StaticResource CompletedTemplate}">
+                    <ItemsRepeater.Layout>
+                        <controls:BiliGridLayout x:Name="CompletedLayout" ColumnSpacing="20" RowSpacing="20" />
+                    </ItemsRepeater.Layout>
+                </ItemsRepeater>
+            </Grid>
+            <controls:EmptyState
+                x:Name="CompletedEmpty"
+                Margin="0,6,0,0"
+                Text="暂无缓存的视频"
+                Visibility="Collapsed" />
+        </StackPanel>
+
+        <!--  Task list (正在缓存)  -->
+        <StackPanel x:Name="TasksPanel" Visibility="Collapsed">
+            <Grid Padding="40,6,40,20">
+                <ItemsRepeater x:Name="TasksRepeater" ItemTemplate="{StaticResource TaskTemplate}">
+                    <ItemsRepeater.Layout>
+                        <controls:BiliGridLayout x:Name="TasksLayout" ColumnSpacing="20" RowSpacing="20" />
+                    </ItemsRepeater.Layout>
+                </ItemsRepeater>
+            </Grid>
+            <controls:EmptyState
+                x:Name="TasksEmpty"
+                Margin="0,6,0,0"
+                Text="暂无缓存中的视频"
+                Visibility="Collapsed" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

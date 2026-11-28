@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BiliNative.App/BiliNative.App.csproj" />
+    <Project Path="src/BiliNative.Cdn.Smoke/BiliNative.Cdn.Smoke.csproj" />
+    <Project Path="src/BiliNative.Download/BiliNative.Download.csproj" />
+    <Project Path="src/BiliNative.Download.Smoke/BiliNative.Download.Smoke.csproj" />
+    <Project Path="src/BiliNative.Media/BiliNative.Media.csproj" />
+    <Project Path="src/BiliNative.Media.Smoke/BiliNative.Media.Smoke.csproj" />
+    <Project Path="src/BiliNative.Network/BiliNative.Network.csproj" />
+    <Project Path="src/BiliNative.Player/BiliNative.Player.csproj" />
+    <Project Path="src/BiliNative.Subtitles/BiliNative.Subtitles.csproj" />
+    <Project Path="src/BiliNative.Subtitles.Smoke/BiliNative.Subtitles.Smoke.csproj" />
+  </Folder>
+</Solution>

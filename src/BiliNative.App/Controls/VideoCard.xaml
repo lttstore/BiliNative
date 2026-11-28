@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="BiliNative.App.Controls.VideoCard"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:BiliNative.App.Controls">
+
+    <Grid
+        x:Name="Root"
+        Background="Transparent"
+        Tapped="OnTapped">
+        <Grid.RowDefinitions>
+            <RowDefinition x:Name="CoverRow" Height="0" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!--  Cover: 16:9, radius 6, graph_bg_regular placeholder, inline preview, bottom stats gradient  -->
+        <Grid
+            x:Name="CoverHost"
+            Background="{ThemeResource GraphBgRegularBrush}"
+            CornerRadius="6">
+            <Border x:Name="CoverImage" CornerRadius="6" />
+            <Border
+                x:Name="PreviewImage"
+                CornerRadius="6"
+                IsHitTestVisible="False"
+                Visibility="Collapsed" />
+            <Grid
+                x:Name="StatsBar"
+                Height="38"
+                Padding="8,0,8,6"
+                VerticalAlignment="Bottom"
+                CornerRadius="0,0,6,6"
+                IsHitTestVisible="False">
+                <Grid.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Offset="0" Color="#00000000" />
+                        <GradientStop Offset="1" Color="#CC000000" />
+                    </LinearGradientBrush>
+                </Grid.Background>
+                <StackPanel
+                    x:Name="CountsRow"
+                    VerticalAlignment="Bottom"
+                    Orientation="Horizontal"
+                    Spacing="12">
+                    <StackPanel Orientation="Horizontal" Spacing="2">
+                        <controls:BiliIcon
+                            x:Name="PlayIcon"
+                            Width="18"
+                            Height="18"
+                            Foreground="{ThemeResource TextWhiteBrush}"
+                            Glyph="VideoCardPlayCount" />
+                        <TextBlock
+                            x:Name="PlayText"
+                            VerticalAlignment="Center"
+                            FontSize="13"
+                            Foreground="{ThemeResource TextWhiteBrush}"
+                            LineHeight="18"
+                            LineStackingStrategy="BlockLineHeight" />
+                    </StackPanel>
+                    <StackPanel
+                        x:Name="DanmakuStat"
+                        Orientation="Horizontal"
+                        Spacing="2">
+                        <controls:BiliIcon
+                            x:Name="DanmakuIcon"
+                            Width="18"
+                            Height="18"
+                            Foreground="{ThemeResource TextWhiteBrush}"
+                            Glyph="VideoCardDanmakuCount" />
+                        <TextBlock
+                            x:Name="DanmakuText"
+                            VerticalAlignment="Center"
+                            FontSize="13"
+                            Foreground="{ThemeResource TextWhiteBrush}"
+                            LineHeight="18"
+                            LineStackingStrategy="BlockLineHeight" />
+                    </StackPanel>
+                </StackPanel>
+                <TextBlock
+                    x:Name="DurationText"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Bottom"
+                    FontSize="13"
+                    Foreground="{ThemeResource TextWhiteBrush}"
+                    LineHeight="18"
+                    LineStackingStrategy="BlockLineHeight" />
+            </Grid>
+            <controls:BiliIcon
+                x:Name="PreviewIcon"
+                Width="34"
+                Height="34"
+                Margin="0,0,8,8"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Bottom"
+                Glyph="PlayerCenterPlay"
+                IsHitTestVisible="False"
+                Visibility="Collapsed" />
+        </Grid>
+
+        <!--  Status badge: 8 from the top right corner, 13/17 white text on rgba(24,25,28,.5)  -->
+        <Border
+            x:Name="BadgeHost"
+            Margin="0,8,8,0"
+            Padding="6,2"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Top"
+            Background="#8018191C"
+            CornerRadius="4"
+            IsHitTestVisible="False"
+            Visibility="Collapsed">
+            <TextBlock
+                x:Name="BadgeText"
+                FontSize="13"
+                Foreground="{ThemeResource TextWhiteBrush}"
+                LineHeight="17"
+                LineStackingStrategy="BlockLineHeight" />
+        </Border>
+
+        <!--  Watch later: 28x28, 8 from the top right corner, shown while the cover is hovered  -->
+        <Button
+            x:Name="WatchLaterButton"
+            Width="28"
+            Height="28"
+            Margin="0,8,8,0"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Top"
+            Click="OnWatchLaterClick"
+            IsHitTestVisible="False"
+            Opacity="0"
+            Style="{StaticResource BiliBareButtonStyle}"
+            Tapped="OnMoreTapped">
+            <Border
+                Width="28"
+                Height="28"
+                Background="#CC212121"
+                CornerRadius="6">
+                <controls:BiliIcon
+                    x:Name="WatchLaterIcon"
+                    Width="22"
+                    Height="22"
+                    Foreground="{ThemeResource TextWhiteBrush}"
+                    Glyph="VideoCardWatchLater" />
+            </Border>
+        </Button>
+
+        <!--  Info: 2-line title, uploader row (opens the uploader's space), more button  -->
+        <Grid
+            x:Name="Info"
+            Grid.Row="1"
+            Margin="0,10,0,0">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <TextBlock
+                x:Name="TitleText"
+                Height="44"
+                Padding="0,0,20,0"
+                FontSize="15"
+                FontWeight="Medium"
+                LineHeight="22"
+                LineStackingStrategy="BlockLineHeight"
+                MaxLines="2"
+                PointerEntered="OnTitlePointerEntered"
+                PointerExited="OnTitlePointerExited"
+                TextTrimming="CharacterEllipsis"
+                TextWrapping="Wrap" />
+
+            <Grid
+                x:Name="BottomRow"
+                Grid.Row="1"
+                Height="16"
+                Margin="0,4,0,0"
+                HorizontalAlignment="Left"
+                Background="Transparent"
+                PointerEntered="OnBottomRowPointerEntered"
+                PointerExited="OnBottomRowPointerExited"
+                Tapped="OnBottomRowTapped">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <controls:BiliIcon
+                    x:Name="UpIcon"
+                    Width="16"
+                    Height="16"
+                    Margin="0,0,2,0"
+                    VerticalAlignment="Center"
+                    Glyph="VideoCardUp"
+                    Style="{StaticResource Text3IconStyle}" />
+                <Border
+                    x:Name="TagHost"
+                    Grid.Column="1"
+                    Height="17"
+                    Margin="0,0,4,0"
+                    Padding="4,0"
+                    VerticalAlignment="Center"
+                    Background="{ThemeResource Or1Brush}"
+                    CornerRadius="4"
+                    Visibility="Collapsed">
+                    <TextBlock
+                        x:Name="TagText"
+                        VerticalAlignment="Center"
+                        FontSize="12"
+                        Foreground="{ThemeResource Or5Brush}"
+                        LineHeight="17"
+                        LineStackingStrategy="BlockLineHeight"
+                        MaxLines="1"
+                        TextTrimming="CharacterEllipsis" />
+                </Border>
+                <TextBlock
+                    x:Name="MetaText"
+                    Grid.Column="2"
+                    VerticalAlignment="Center"
+                    FontSize="13"
+                    LineHeight="16"
+                    LineStackingStrategy="BlockLineHeight"
+                    MaxLines="1"
+                    Style="{StaticResource Text3TextStyle}"
+                    TextTrimming="CharacterEllipsis" />
+            </Grid>
+
+            <!--  More button: 24x24 hit area, 20x20 hover background, shown while the card is hovered  -->
+            <Button
+                x:Name="MoreButton"
+                Width="24"
+                Height="24"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Top"
+                IsHitTestVisible="False"
+                Opacity="0"
+                Style="{StaticResource BiliBareButtonStyle}"
+                Tapped="OnMoreTapped">
+                <Border
+                    x:Name="MoreBackground"
+                    Width="20"
+                    Height="20"
+                    Background="Transparent"
+                    CornerRadius="4">
+                    <controls:BiliIcon
+                        Width="20"
+                        Height="20"
+                        Foreground="{ThemeResource Text2Brush}"
+                        Glyph="VideoCardMore" />
+                </Border>
+            </Button>
+        </Grid>
+    </Grid>
+</UserControl>

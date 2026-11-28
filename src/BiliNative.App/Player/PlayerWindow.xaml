@@ -1,0 +1,438 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="BiliNative.App.Player.PlayerWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:BiliNative.App.Controls"
+    xmlns:player="using:BiliNative.App.Player.Controls"
+    xmlns:subtitles="using:BiliNative.App.Player.Subtitles"
+    Title="BiliNative">
+
+    <!--  Focus target for the window-level shortcuts.  -->
+    <UserControl
+        x:Name="FocusRoot"
+        IsTabStop="True"
+        UseSystemFocusVisuals="False">
+        <Grid
+            x:Name="RootGrid"
+            Background="{ThemeResource Bg1Brush}"
+            BorderBrush="{ThemeResource LineRegularBrush}"
+            BorderThickness="1"
+            RequestedTheme="Dark">
+            <Grid.Resources>
+                <ResourceDictionary>
+                    <ResourceDictionary.MergedDictionaries>
+                        <ResourceDictionary Source="ms-appx:///Player/PlayerStyles.xaml" />
+                    </ResourceDictionary.MergedDictionaries>
+                </ResourceDictionary>
+            </Grid.Resources>
+            <Grid.RowDefinitions>
+                <RowDefinition x:Name="HeaderRow" Height="48" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <!--  Danmaku: drawn over the video surface and under everything else; spans the window so that it can follow the picture wherever a transition moves it.  -->
+            <Canvas
+                x:Name="DanmakuHost"
+                Grid.RowSpan="2"
+                IsHitTestVisible="False" />
+
+            <!--  Title bar: 48 high, graph_bg_thin, padding 0 12, draggable  -->
+            <Grid
+                x:Name="Header"
+                Padding="12,0"
+                Background="{ThemeResource GraphBgThinBrush}">
+                <StackPanel
+                    x:Name="HeaderLeft"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal">
+                    <Button
+                        x:Name="HomeButton"
+                        Click="OnHomeClick"
+                        Style="{StaticResource PlayerHomeButtonStyle}"
+                        controls:BiliToolTip.Text="回到主界面（A）">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <controls:BiliIcon
+                                Width="20"
+                                Height="20"
+                                Foreground="{ThemeResource Text1Brush}"
+                                Glyph="SidebarHome" />
+                            <TextBlock
+                                VerticalAlignment="Center"
+                                FontSize="14"
+                                Text="回到主界面" />
+                        </StackPanel>
+                    </Button>
+                    <Button
+                        x:Name="HistoryBackButton"
+                        Margin="10,0,0,0"
+                        Click="OnHistoryBackClick"
+                        Style="{StaticResource PlayerHeaderIconButtonStyle}"
+                        controls:BiliToolTip.Text="历史，前一个（Shift + &lt;）">
+                        <controls:BiliIcon
+                            Width="9"
+                            Height="14"
+                            Foreground="{ThemeResource Text1Brush}"
+                            Glyph="PlayerHeaderNavArrow"
+                            RenderTransformOrigin="0.5,0.5">
+                            <controls:BiliIcon.RenderTransform>
+                                <RotateTransform Angle="180" />
+                            </controls:BiliIcon.RenderTransform>
+                        </controls:BiliIcon>
+                    </Button>
+                    <Button
+                        x:Name="HistoryForwardButton"
+                        Margin="10,0,0,0"
+                        Click="OnHistoryForwardClick"
+                        Style="{StaticResource PlayerHeaderIconButtonStyle}"
+                        controls:BiliToolTip.Text="历史，后一个（Shift + &gt;）">
+                        <controls:BiliIcon
+                            Width="9"
+                            Height="14"
+                            Foreground="{ThemeResource Text1Brush}"
+                            Glyph="PlayerHeaderNavArrow" />
+                    </Button>
+                </StackPanel>
+
+                <StackPanel
+                    x:Name="HeaderRight"
+                    Margin="0,0,5,0"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
+                    Orientation="Horizontal">
+                    <Button
+                        x:Name="PinButton"
+                        controls:BiliToolTip.Text="窗口置顶"
+                        Margin="0,0,4,0"
+                        Click="OnPinClick"
+                        Style="{StaticResource PlayerHeaderIconButtonStyle}">
+                        <ContentControl
+                            Width="32"
+                            Height="32"
+                            Foreground="{ThemeResource Text1Brush}"
+                            IsTabStop="False"
+                            RenderTransformOrigin="0.5,0.5"
+                            Template="{StaticResource Icon.WindowPin}">
+                            <ContentControl.RenderTransform>
+                                <RotateTransform x:Name="PinRotation" />
+                            </ContentControl.RenderTransform>
+                        </ContentControl>
+                    </Button>
+                    <Button
+                        x:Name="MiniButton"
+                        Margin="10,0,0,0"
+                        Click="OnMiniClick"
+                        Style="{StaticResource PlayerHeaderIconButtonStyle}"
+                        controls:BiliToolTip.Text="小窗模式（S）">
+                        <controls:BiliIcon
+                            Width="20"
+                            Height="20"
+                            Foreground="{ThemeResource Text1Brush}"
+                            Glyph="WindowMiniMode" />
+                    </Button>
+                    <Button
+                        x:Name="MoreButton"
+                        Margin="10,0,0,0"
+                        Style="{StaticResource PlayerHeaderIconButtonStyle}"
+                        controls:BiliToolTip.Text="更多">
+                        <controls:BiliIcon
+                            Width="25"
+                            Height="25"
+                            Foreground="{ThemeResource Text1Brush}"
+                            Glyph="PlayerHeaderMore" />
+                        <Button.Flyout>
+                            <Flyout
+                                x:Name="MoreFlyout"
+                                Closed="OnMoreFlyoutClosed"
+                                FlyoutPresenterStyle="{StaticResource FloatMenuPresenterStyle}"
+                                Opened="OnMoreFlyoutOpened"
+                                Placement="BottomEdgeAlignedRight">
+                                <Button
+                                    x:Name="ThemeMenuItem"
+                                    Width="176"
+                                    Padding="10,8,16,8"
+                                    PointerEntered="OnThemeMenuItemPointerEntered"
+                                    Style="{StaticResource PlayerFloatMenuItemStyle}">
+                                    <Grid>
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <controls:BiliIcon
+                                                Width="10"
+                                                Height="10"
+                                                Foreground="{ThemeResource Text3Brush}"
+                                                Glyph="PlayerHeaderNavArrow"
+                                                RenderTransformOrigin="0.5,0.5">
+                                                <controls:BiliIcon.RenderTransform>
+                                                    <RotateTransform Angle="180" />
+                                                </controls:BiliIcon.RenderTransform>
+                                            </controls:BiliIcon>
+                                            <TextBlock
+                                                VerticalAlignment="Center"
+                                                FontSize="14"
+                                                Text="主题颜色" />
+                                        </StackPanel>
+                                        <TextBlock
+                                            x:Name="ThemeValueText"
+                                            Margin="16,0,0,0"
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Center"
+                                            FontSize="12"
+                                            Foreground="{ThemeResource Text3Brush}"
+                                            Text="深色模式" />
+                                    </Grid>
+                                    <FlyoutBase.AttachedFlyout>
+                                        <Flyout
+                                            x:Name="ThemeFlyout"
+                                            Closed="OnThemeFlyoutClosed"
+                                            FlyoutPresenterStyle="{StaticResource FloatMenuPresenterStyle}"
+                                            Opened="OnThemeFlyoutOpened"
+                                            Placement="LeftEdgeAlignedTop">
+                                            <StackPanel x:Name="ThemeOptions" Width="138">
+                                                <Button
+                                                    Click="OnThemeOptionClick"
+                                                    Content="深色模式"
+                                                    Style="{StaticResource PlayerFloatMenuItemStyle}"
+                                                    Tag="Dark" />
+                                                <Button
+                                                    Click="OnThemeOptionClick"
+                                                    Content="浅色模式"
+                                                    Style="{StaticResource PlayerFloatMenuItemStyle}"
+                                                    Tag="Light" />
+                                                <Button
+                                                    Click="OnThemeOptionClick"
+                                                    Content="跟随主界面"
+                                                    Style="{StaticResource PlayerFloatMenuItemStyle}"
+                                                    Tag="FollowMain" />
+                                            </StackPanel>
+                                        </Flyout>
+                                    </FlyoutBase.AttachedFlyout>
+                                </Button>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
+                    <Rectangle
+                        Width="1"
+                        Height="16"
+                        Margin="20,0,0,0"
+                        Fill="{ThemeResource LineBoldBrush}" />
+                    <Button
+                        x:Name="MinimizeButton"
+                        Margin="10,0,0,0"
+                        Click="OnMinimizeClick"
+                        Foreground="{ThemeResource Text1Brush}"
+                        Style="{StaticResource CaptionButtonStyle}"
+                        Tag="WindowMinimize"
+                        controls:BiliToolTip.Text="最小化" />
+                    <Button
+                        x:Name="MaximizeButton"
+                        Margin="10,0,0,0"
+                        Click="OnMaximizeClick"
+                        Foreground="{ThemeResource Text1Brush}"
+                        Style="{StaticResource CaptionButtonStyle}"
+                        Tag="WindowMaximize"
+                        controls:BiliToolTip.Text="最大化" />
+                    <Button
+                        x:Name="CloseButton"
+                        Margin="10,0,0,0"
+                        Click="OnCloseClick"
+                        Foreground="{ThemeResource Text1Brush}"
+                        Style="{StaticResource CaptionButtonStyle}"
+                        Tag="WindowClose"
+                        controls:BiliToolTip.Text="关闭" />
+                </StackPanel>
+            </Grid>
+
+            <!--  Player wrap: video area + 379 placeholder; the 380 panel overlays the right edge  -->
+            <Grid
+                x:Name="Wrap"
+                Grid.Row="1"
+                PointerEntered="OnWrapPointerEntered"
+                PointerExited="OnWrapPointerExited">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition x:Name="PanelColumn" Width="379" />
+                </Grid.ColumnDefinitions>
+
+                <Grid
+                    x:Name="VideoArea"
+                    Background="Black"
+                    PointerEntered="OnVideoPointerEntered"
+                    PointerExited="OnVideoPointerExited">
+                    <!--  Video host: the playback surface is attached here; nothing above it but the overlay.  -->
+                    <Grid x:Name="VideoHost" Background="Black">
+                        <Image
+                            x:Name="CoverImage"
+                            IsHitTestVisible="False"
+                            Stretch="Uniform" />
+                    </Grid>
+
+                    <!--  Subtitles: over the video and the danmaku, under the controls.  -->
+                    <subtitles:SubtitleLayer x:Name="SubtitleOverlay" />
+
+                    <player:PlayerControlsOverlay x:Name="Controls" />
+
+                    <!--  Mini layout drag strip (app_video dragbar): 55 high, fades in while the pointer is over the window  -->
+                    <Grid
+                        x:Name="MiniDragBar"
+                        Height="55"
+                        VerticalAlignment="Top"
+                        Opacity="0"
+                        Visibility="Collapsed">
+                        <Grid.OpacityTransition>
+                            <ScalarTransition Duration="0:0:0.25" />
+                        </Grid.OpacityTransition>
+                        <Grid.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                <GradientStop Offset="0" Color="#CC000000" />
+                                <GradientStop Offset="1" Color="#00000000" />
+                            </LinearGradientBrush>
+                        </Grid.Background>
+                        <Button
+                            x:Name="MiniHomeButton"
+                            Width="22"
+                            Height="22"
+                            Margin="17,14,0,0"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Top"
+                            Click="OnHomeClick"
+                            Style="{StaticResource PlayerMiniBarButtonStyle}"
+                            controls:BiliToolTip.Text="回到主界面（A）">
+                            <controls:BiliIcon
+                                Width="22"
+                                Height="22"
+                                Glyph="SidebarHome" />
+                        </Button>
+                        <TextBlock
+                            x:Name="MiniTitle"
+                            Margin="49,16,136,0"
+                            Padding="0,0,30,0"
+                            VerticalAlignment="Top"
+                            FontSize="14"
+                            Foreground="#FFFFFFFF"
+                            IsHitTestVisible="False"
+                            LineHeight="17.5"
+                            LineStackingStrategy="BlockLineHeight"
+                            TextTrimming="CharacterEllipsis" />
+                        <StackPanel
+                            x:Name="MiniRightGroup"
+                            Height="32"
+                            Margin="0,9,12,0"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Orientation="Horizontal">
+                            <Button
+                                x:Name="MiniPinButton"
+                                controls:BiliToolTip.Text="窗口置顶"
+                                Width="44"
+                                Click="OnPinClick"
+                                Style="{StaticResource PlayerMiniBarButtonStyle}">
+                                <ContentControl
+                                    Width="32"
+                                    Height="32"
+                                    IsTabStop="False"
+                                    RenderTransformOrigin="0.5,0.5"
+                                    Template="{StaticResource Icon.WindowPin}">
+                                    <ContentControl.RenderTransform>
+                                        <RotateTransform x:Name="MiniPinRotation" />
+                                    </ContentControl.RenderTransform>
+                                </ContentControl>
+                            </Button>
+                            <Button
+                                x:Name="MiniExitButton"
+                                Width="32"
+                                Click="OnMiniExitClick"
+                                Style="{StaticResource PlayerMiniBarButtonStyle}"
+                                controls:BiliToolTip.Text="退出小窗">
+                                <controls:BiliIcon
+                                    Width="32"
+                                    Height="32"
+                                    Glyph="MiniPlayerExit" />
+                            </Button>
+                            <Button
+                                x:Name="MiniCloseButton"
+                                Width="36"
+                                Click="OnCloseClick"
+                                Style="{StaticResource PlayerMiniBarButtonStyle}"
+                                controls:BiliToolTip.Text="关闭">
+                                <controls:BiliIcon
+                                    Width="34.5"
+                                    Height="34.5"
+                                    Glyph="WindowClose" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Grid>
+
+                <player:PlayerRightPanel
+                    x:Name="RightPanel"
+                    Grid.ColumnSpan="2"
+                    HorizontalAlignment="Right" />
+
+                <!--  Panel toggle: 27x52, left corners 6, rgba(0,0,0,.5) / .8 on hover; shown while the pointer is over the wrap  -->
+                <Button
+                    x:Name="PanelToggle"
+                    Grid.ColumnSpan="2"
+                    Width="27"
+                    Height="52"
+                    Margin="0,0,380,0"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Center"
+                    Background="#80000000"
+                    Click="OnPanelToggleClick"
+                    CornerRadius="6,0,0,6"
+                    PointerEntered="OnPanelTogglePointerEntered"
+                    PointerExited="OnPanelTogglePointerExited"
+                    Style="{StaticResource BiliBareButtonStyle}"
+                    IsTabStop="False"
+                    AllowFocusOnInteraction="False"
+                    Visibility="Collapsed">
+                    <controls:BiliIcon
+                        Width="9"
+                        Height="14"
+                        Foreground="#FFFFFFFF"
+                        Glyph="PlayerHeaderNavArrow"
+                        RenderTransformOrigin="0.5,0.5">
+                        <controls:BiliIcon.RenderTransform>
+                            <RotateTransform x:Name="PanelToggleRotation" />
+                        </controls:BiliIcon.RenderTransform>
+                    </controls:BiliIcon>
+                </Button>
+            </Grid>
+
+            <!--
+                A user's space opened from the video: covers the player wrap, under the title bar with its history
+                buttons, until the history goes back to the video.
+            -->
+            <Grid
+                x:Name="SpaceLayer"
+                Grid.Row="1"
+                Background="{ThemeResource Bg1Brush}"
+                Visibility="Collapsed">
+                <Frame x:Name="SpaceFrame" IsTabStop="False" />
+            </Grid>
+
+            <!--  Modal dialog layer (covers the title bar too)  -->
+            <player:OfflineCacheDialog
+                x:Name="OfflineDialog"
+                Grid.RowSpan="2"
+                Visibility="Collapsed" />
+            <player:CoinDialog
+                x:Name="CoinPanel"
+                Grid.RowSpan="2"
+                Visibility="Collapsed" />
+            <player:FavoriteDialog
+                x:Name="FavoritePanel"
+                Grid.RowSpan="2"
+                Visibility="Collapsed" />
+            <player:ShareDialog
+                x:Name="SharePanel"
+                Grid.RowSpan="2"
+                Visibility="Collapsed" />
+
+            <!--  Comment picture preview, over the whole window like the dialogs  -->
+            <player:PictureLightbox
+                x:Name="Lightbox"
+                Grid.RowSpan="2"
+                Visibility="Collapsed" />
+        </Grid>
+    </UserControl>
+</Window>

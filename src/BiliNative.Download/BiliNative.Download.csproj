@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
+    <RootNamespace>BiliNative.Download</RootNamespace>
+    <AssemblyName>BiliNative.Download</AssemblyName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="BiliNative.Download.Smoke" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BiliNative.Network\BiliNative.Network.csproj" />
+    <ProjectReference Include="..\BiliNative.Media\BiliNative.Media.csproj" />
+  </ItemGroup>
+
+</Project>

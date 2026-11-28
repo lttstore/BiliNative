@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="BiliNative.App.Controls.LoginDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:BiliNative.App.Controls"
+    IsTabStop="True"
+    KeyDown="OnKeyDown">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="ms-appx:///Controls/ButtonStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid Background="{ThemeResource DialogMaskBrush}" PointerPressed="OnMaskPressed">
+        <!--  Two columns: QR code on the left, browser login on the right, split by a 1px line_light divider  -->
+        <Border
+            Padding="40,32,40,32"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Background="{ThemeResource Bg1FloatBrush}"
+            BorderBrush="{ThemeResource LineRegularBrush}"
+            BorderThickness="1"
+            CornerRadius="8"
+            PointerPressed="OnCardPressed">
+            <Grid>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="220" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="220" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel>
+                        <TextBlock
+                            FontSize="16"
+                            FontWeight="SemiBold"
+                            LineHeight="22"
+                            LineStackingStrategy="BlockLineHeight"
+                            Text="扫码登录"
+                            TextAlignment="Center" />
+
+                        <!--  QR code: 148x148 on a white 176x176 tile, which leaves the quiet zone scanners need in either theme  -->
+                        <Grid
+                            Width="176"
+                            Height="176"
+                            Margin="0,20,0,0"
+                            Background="#FFFFFFFF"
+                            BorderBrush="{ThemeResource LineRegularBrush}"
+                            BorderThickness="1"
+                            CornerRadius="8">
+                            <Viewbox
+                                Width="148"
+                                Height="148"
+                                Stretch="Uniform">
+                                <Path x:Name="QrPath" Fill="#FF000000" />
+                            </Viewbox>
+                            <ProgressRing
+                                x:Name="LoadingRing"
+                                Width="32"
+                                Height="32"
+                                Foreground="{ThemeResource BrandPinkBrush}"
+                                IsActive="True" />
+
+                            <!--  Covers the code once it is scanned, expired or failed to load  -->
+                            <Grid
+                                x:Name="Cover"
+                                Background="#F2FFFFFF"
+                                CornerRadius="8"
+                                Visibility="Collapsed">
+                                <StackPanel VerticalAlignment="Center" Spacing="12">
+                                    <TextBlock
+                                        x:Name="CoverText"
+                                        FontSize="14"
+                                        Foreground="#FF18191C"
+                                        LineHeight="20"
+                                        TextAlignment="Center"
+                                        TextWrapping="Wrap" />
+                                    <Button
+                                        x:Name="RefreshButton"
+                                        Width="96"
+                                        Height="32"
+                                        HorizontalAlignment="Center"
+                                        Click="OnRefreshClick"
+                                        Content="点击刷新"
+                                        Style="{StaticResource BiliPinkButtonStyle}" />
+                                </StackPanel>
+                            </Grid>
+                        </Grid>
+
+                        <TextBlock
+                            Margin="0,16,0,0"
+                            FontSize="13"
+                            Foreground="{ThemeResource Text2Brush}"
+                            LineHeight="18"
+                            Text="请使用哔哩哔哩手机客户端扫码登录"
+                            TextAlignment="Center"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <Rectangle
+                        Grid.Column="1"
+                        Width="1"
+                        Margin="40,4,40,4"
+                        Fill="{ThemeResource LineLightBrush}" />
+
+                    <StackPanel Grid.Column="2">
+                        <TextBlock
+                            FontSize="16"
+                            FontWeight="SemiBold"
+                            LineHeight="22"
+                            LineStackingStrategy="BlockLineHeight"
+                            Text="短信登录"
+                            TextAlignment="Center" />
+
+                        <!--  Same height as the QR tile so the button sits level with the code  -->
+                        <Grid Height="176" Margin="0,20,0,0">
+                            <Button
+                                x:Name="BrowserLoginButton"
+                                Width="188"
+                                Height="44"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Click="OnBrowserLoginClick"
+                                CornerRadius="22"
+                                IsEnabled="False"
+                                Style="{StaticResource BiliPinkButtonStyle}">
+                                <TextBlock
+                                    FontSize="15"
+                                    FontWeight="Medium"
+                                    Foreground="{ThemeResource TextWhiteBrush}"
+                                    Text="手机号短信登录" />
+                            </Button>
+                        </Grid>
+
+                        <TextBlock
+                            Margin="0,16,0,0"
+                            FontSize="13"
+                            Foreground="{ThemeResource Text2Brush}"
+                            LineHeight="18"
+                            Text="将在浏览器中打开 B 站登录页，登录并确认后此窗口会自动完成登录"
+                            TextAlignment="Center"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
+
+                <Button
+                    Width="32"
+                    Height="32"
+                    Margin="0,-24,-32,0"
+                    Padding="9"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    Click="OnCloseClick"
+                    controls:BiliToolTip.Text="关闭"
+                    controls:HandCursor.IsEnabled="True"
+                    Style="{StaticResource BiliBareButtonStyle}">
+                    <controls:BiliIcon
+                        Width="14"
+                        Height="14"
+                        Foreground="{ThemeResource Text3Brush}"
+                        Glyph="DialogClose" />
+                </Button>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

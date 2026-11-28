@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="BiliNative.App.Pages.Home.HomeRecommendPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:BiliNative.App.Controls"
+    NavigationCacheMode="Required">
+    <Page.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="ms-appx:///Controls/ButtonStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Page.Resources>
+
+    <!--  The page-wide F5 accelerator must not show WinUI's automatic key tooltip: it would pop up over the cards
+          under the pointer, steal hover from them and make their hover state flicker.  -->
+    <Grid x:Name="PageRoot" KeyboardAcceleratorPlacementMode="Hidden">
+        <Grid.KeyboardAccelerators>
+            <KeyboardAccelerator Key="F5" Invoked="OnRefreshAccelerator" />
+        </Grid.KeyboardAccelerators>
+
+        <!--  page_scroller: top padding 30, .i_wrapper max width 1780 with 40px side padding  -->
+        <ScrollViewer
+            x:Name="Scroller"
+            Style="{StaticResource PageScrollViewerStyle}"
+            ViewChanged="OnScrollViewChanged">
+            <Border
+                MaxWidth="1780"
+                Padding="40,30,40,40">
+                <Grid>
+                    <ItemsRepeater x:Name="Repeater" VerticalCacheLength="0.75">
+                        <ItemsRepeater.Layout>
+                            <controls:BiliGridLayout
+                                x:Name="GridLayout"
+                                ColumnSpacing="20"
+                                RowSpacing="40" />
+                        </ItemsRepeater.Layout>
+                    </ItemsRepeater>
+
+                    <!--  Shown when the first batch fails to load  -->
+                    <StackPanel
+                        x:Name="Placeholder"
+                        HorizontalAlignment="Center"
+                        Visibility="Collapsed">
+                        <controls:EmptyState Text="加载失败，请稍后重试" />
+                        <Button
+                            Width="104"
+                            Height="32"
+                            MinHeight="32"
+                            HorizontalAlignment="Center"
+                            Click="OnRefreshClick"
+                            Content="重新加载"
+                            Style="{StaticResource BiliPinkButtonStyle}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </ScrollViewer>
+
+        <!--  Floating buttons: right 20, bottom 80 at the top of the list and 30 after scrolling  -->
+        <StackPanel
+            x:Name="FloatPanel"
+            Margin="0,0,20,80"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Bottom"
+            Spacing="6">
+            <Grid x:Name="RefreshHost" Width="44">
+                <Border x:Name="RefreshShadow" CornerRadius="8" />
+                <Button
+                    x:Name="RefreshButton"
+                    Width="44"
+                    MinHeight="44"
+                    Background="{ThemeResource Bg1FloatBrush}"
+                    BorderBrush="{ThemeResource LineRegularBrush}"
+                    BorderThickness="1"
+                    Click="OnRefreshClick"
+                    CornerRadius="8"
+                    Style="{StaticResource BiliBareButtonStyle}">
+                    <controls:BiliIcon
+                        x:Name="RefreshIcon"
+                        Width="24"
+                        Height="24"
+                        RenderTransformOrigin="0.5,0.5"
+                        Foreground="{ThemeResource Text1Brush}"
+                        Glyph="FloatRefresh" />
+                </Button>
+            </Grid>
+            <Grid
+                x:Name="TopHost"
+                Width="44"
+                Visibility="Collapsed">
+                <Border x:Name="TopShadow" CornerRadius="8" />
+                <Button
+                    x:Name="TopButton"
+                    Width="44"
+                    MinHeight="44"
+                    Padding="0,4"
+                    Background="{ThemeResource Bg1FloatBrush}"
+                    BorderBrush="{ThemeResource LineRegularBrush}"
+                    BorderThickness="1"
+                    Click="OnBackToTopClick"
+                    CornerRadius="8"
+                    Style="{StaticResource BiliBareButtonStyle}">
+                    <StackPanel HorizontalAlignment="Center" Spacing="3">
+                        <controls:BiliIcon
+                            Width="15"
+                            Height="8"
+                            HorizontalAlignment="Center"
+                            Foreground="{ThemeResource Text1Brush}"
+                            Glyph="FloatBackToTop" />
+                        <TextBlock
+                            HorizontalAlignment="Center"
+                            FontSize="12"
+                            Foreground="{ThemeResource Text1Brush}"
+                            LineHeight="15"
+                            LineStackingStrategy="BlockLineHeight"
+                            Text="顶部" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </StackPanel>
+    </Grid>
+</Page>

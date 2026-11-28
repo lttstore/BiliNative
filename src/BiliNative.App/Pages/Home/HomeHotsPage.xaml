@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="BiliNative.App.Pages.Home.HomeHotsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:BiliNative.App.Controls"
+    xmlns:home="using:BiliNative.App.Pages.Home"
+    NavigationCacheMode="Required">
+
+    <!--  page_scroller: top padding 20, .i_wrapper max width 1780 with 40px side padding  -->
+    <ScrollViewer x:Name="Scroller" Style="{StaticResource PageScrollViewerStyle}">
+        <Border MaxWidth="1780" Padding="40,20,40,0">
+            <StackPanel>
+                <!--  Sub tabs on the left of the 32 high shim row; each sub page puts its actions on the right  -->
+                <Grid Height="32">
+                    <controls:BiliTabBar
+                        x:Name="SubTabs"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Top"
+                        BarStyle="Button" />
+
+                    <StackPanel
+                        x:Name="WeeklyActions"
+                        HorizontalAlignment="Right"
+                        Orientation="Horizontal"
+                        Visibility="Collapsed">
+                        <TextBlock
+                            x:Name="WeeklyReminder"
+                            Margin="0,0,14,0"
+                            VerticalAlignment="Center"
+                            FontSize="12"
+                            Style="{StaticResource Text3TextStyle}" />
+                        <!--  dropdown_select: 165x32, 10 / 30 padding, 1px line_regular border, radius 6, 14px text2  -->
+                        <Button
+                            x:Name="IssueButton"
+                            Width="165"
+                            Height="32"
+                            Padding="10,0,30,0"
+                            HorizontalContentAlignment="Left"
+                            BorderBrush="{ThemeResource LineRegularBrush}"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            Style="{StaticResource BiliBareButtonStyle}">
+                            <TextBlock
+                                x:Name="IssueLabel"
+                                FontSize="14"
+                                Foreground="{ThemeResource Text2Brush}"
+                                MaxLines="1"
+                                Text="第 - 期(----更新)"
+                                TextTrimming="CharacterEllipsis" />
+                        </Button>
+                        <FontIcon
+                            Margin="-23,0,10,0"
+                            VerticalAlignment="Center"
+                            FontSize="10"
+                            Foreground="{ThemeResource Text2Brush}"
+                            Glyph="&#xE70D;"
+                            IsHitTestVisible="False" />
+                    </StackPanel>
+
+                    <TextBlock
+                        x:Name="RankingNote"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center"
+                        FontSize="12"
+                        Style="{StaticResource Text3TextStyle}"
+                        Visibility="Collapsed" />
+                </Grid>
+
+                <!--  排行榜 categories: filter_buttons row  -->
+                <controls:BiliTabBar
+                    x:Name="RankingTabs"
+                    Margin="0,10,0,0"
+                    BarStyle="Filter"
+                    Visibility="Collapsed" />
+
+                <!--  Video grids: col_3 col_sm_1_5, gutter 20, row spacing 30  -->
+                <Grid Margin="0,20,0,0">
+                    <home:HomeFeedGrid
+                        x:Name="AllGrid"
+                        ColumnSpacing="20"
+                        EndText="已经到底啦~"
+                        LogName="hots-all"
+                        RowSpacing="30" />
+                    <home:HomeFeedGrid
+                        x:Name="WeeklyGrid"
+                        ColumnSpacing="20"
+                        EndText="到底了"
+                        LogName="hots-weekly"
+                        RowSpacing="30"
+                        Visibility="Collapsed" />
+                    <home:HomeFeedGrid
+                        x:Name="PreciousGrid"
+                        ColumnSpacing="20"
+                        EndText="陆续更新中，敬请期待"
+                        LogName="hots-precious"
+                        RowSpacing="30"
+                        Visibility="Collapsed" />
+                    <home:HomeFeedGrid
+                        x:Name="RankingGrid"
+                        ColumnSpacing="20"
+                        LogName="hots-ranking"
+                        RowSpacing="30"
+                        Visibility="Collapsed" />
+                </Grid>
+            </StackPanel>
+        </Border>
+    </ScrollViewer>
+</Page>

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="BiliNative.App.Pages.Mine.MineSearchBox"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:BiliNative.App.Controls">
+
+    <!--  page_searchbox: 226x32, 1px line_regular border, radius 6, pink border while focused  -->
+    <Border
+        x:Name="Frame"
+        Width="226"
+        Height="32"
+        Background="{ThemeResource Bg1FloatBrush}"
+        BorderBrush="{ThemeResource LineRegularBrush}"
+        BorderThickness="1"
+        CornerRadius="6">
+        <Grid Padding="15,0,15,0" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox
+                x:Name="Input"
+                VerticalAlignment="Center"
+                GotFocus="OnGotFocus"
+                KeyDown="OnKeyDown"
+                LostFocus="OnLostFocus"
+                Style="{StaticResource BareTextBoxStyle}"
+                TextChanged="OnTextChanged" />
+            <Button
+                x:Name="ClearButton"
+                Grid.Column="1"
+                Width="16"
+                Height="16"
+                VerticalAlignment="Center"
+                Click="OnClearClick"
+                Opacity="0.6"
+                Style="{StaticResource BiliBareButtonStyle}"
+                Visibility="Collapsed">
+                <controls:BiliIcon
+                    Width="16"
+                    Height="16"
+                    Foreground="{ThemeResource Text3Brush}"
+                    Glyph="HeaderSearchClear" />
+            </Button>
+            <Button
+                Grid.Column="2"
+                Width="14"
+                Height="14"
+                VerticalAlignment="Center"
+                Click="OnSearchClick"
+                Style="{StaticResource BiliBareButtonStyle}">
+                <controls:BiliIcon
+                    Width="14"
+                    Height="14"
+                    Foreground="{ThemeResource Text2Brush}"
+                    Glyph="HeaderSearch" />
+            </Button>
+        </Grid>
+    </Border>
+</UserControl>

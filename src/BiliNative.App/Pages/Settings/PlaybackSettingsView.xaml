@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="BiliNative.App.Pages.Settings.PlaybackSettingsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="ms-appx:///Controls/ButtonStyles.xaml" />
+                <ResourceDictionary Source="ms-appx:///Pages/Settings/SettingsStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <Style x:Key="CardStyle" TargetType="Border">
+                <Setter Property="Padding" Value="24,20,24,24" />
+                <Setter Property="Background" Value="{ThemeResource Bg1Brush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource LineRegularBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="8" />
+            </Style>
+            <Style x:Key="SectionTitleStyle" TargetType="TextBlock">
+                <Setter Property="Margin" Value="0,28,0,12" />
+                <Setter Property="FontSize" Value="18" />
+                <Setter Property="FontWeight" Value="Medium" />
+            </Style>
+            <Style x:Key="FieldLabelStyle" TargetType="TextBlock">
+                <Setter Property="Width" Value="88" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="Foreground" Value="{ThemeResource Text2Brush}" />
+                <Setter Property="FontSize" Value="14" />
+            </Style>
+            <Style x:Key="FieldRowStyle" TargetType="StackPanel">
+                <Setter Property="Margin" Value="0,12,0,0" />
+                <Setter Property="Orientation" Value="Horizontal" />
+                <Setter Property="Spacing" Value="12" />
+            </Style>
+            <Style x:Key="NoteStyle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="Foreground" Value="{ThemeResource Text3Brush}" />
+                <Setter Property="LineHeight" Value="16" />
+                <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+            <Style x:Key="DividerStyle" TargetType="Border">
+                <Setter Property="Height" Value="1" />
+                <Setter Property="Margin" Value="0,20,0,8" />
+                <Setter Property="Background" Value="{ThemeResource LineLightBrush}" />
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <!--  Quality  -->
+        <TextBlock Style="{StaticResource SectionTitleStyle}" Text="画质" />
+        <Border Style="{StaticResource CardStyle}">
+            <StackPanel>
+                <StackPanel Margin="0" Style="{StaticResource FieldRowStyle}">
+                    <TextBlock Style="{StaticResource FieldLabelStyle}" Text="画质档位" />
+                    <StackPanel x:Name="QualityOptions" Orientation="Horizontal" Spacing="24">
+                        <RadioButton Content="省电" GroupName="PlaybackQuality" Style="{StaticResource SettingsRadioStyle}" Tag="power" />
+                        <RadioButton Content="均衡" GroupName="PlaybackQuality" Style="{StaticResource SettingsRadioStyle}" Tag="balanced" />
+                        <RadioButton Content="高画质" GroupName="PlaybackQuality" Style="{StaticResource SettingsRadioStyle}" Tag="high" />
+                    </StackPanel>
+                </StackPanel>
+                <TextBlock
+                    x:Name="QualityNote"
+                    Margin="100,10,0,0"
+                    Style="{StaticResource NoteStyle}" />
+
+                <Border Style="{StaticResource DividerStyle}" />
+
+                <CheckBox
+                    x:Name="DebandToggle"
+                    Click="OnDebandToggleClick"
+                    Content="去色带"
+                    Style="{StaticResource BiliCheckBoxStyle}" />
+                <TextBlock
+                    Margin="24,6,0,0"
+                    Style="{StaticResource NoteStyle}"
+                    Text="减少暗场、天空等渐变里一圈圈的色带，B 站视频压缩较重时效果明显。" />
+
+                <CheckBox
+                    x:Name="PowerSaveToggle"
+                    Margin="0,16,0,0"
+                    Click="OnPowerSaveToggleClick"
+                    Content="使用电池时自动省电"
+                    Style="{StaticResource BiliCheckBoxStyle}" />
+                <TextBlock
+                    Margin="24,6,0,0"
+                    Style="{StaticResource NoteStyle}"
+                    Text="使用电池时自动切换为省电档位并关闭去色带，接通电源后恢复。" />
+                <TextBlock
+                    x:Name="PowerSavingNote"
+                    Margin="24,6,0,0"
+                    Style="{StaticResource NoteStyle}"
+                    Text="正在使用电池，已临时切换为省电。"
+                    Visibility="Collapsed" />
+            </StackPanel>
+        </Border>
+
+        <!--  HDR  -->
+        <TextBlock Style="{StaticResource SectionTitleStyle}" Text="HDR" />
+        <Border Style="{StaticResource CardStyle}">
+            <StackPanel>
+                <StackPanel Margin="0" Style="{StaticResource FieldRowStyle}">
+                    <TextBlock Style="{StaticResource FieldLabelStyle}" Text="显示方式" />
+                    <StackPanel x:Name="HdrOptions" Orientation="Horizontal" Spacing="24">
+                        <RadioButton Content="自动" GroupName="PlaybackHdr" Style="{StaticResource SettingsRadioStyle}" Tag="auto" />
+                        <RadioButton Content="始终转为普通画面" GroupName="PlaybackHdr" Style="{StaticResource SettingsRadioStyle}" Tag="sdr" />
+                    </StackPanel>
+                </StackPanel>
+                <TextBlock
+                    Margin="100,10,0,0"
+                    Style="{StaticResource NoteStyle}"
+                    Text="系统开启 HDR 时直接输出 HDR 画面，否则转换为普通屏幕可显示的效果。HDR 与杜比视界视频需要大会员。" />
+            </StackPanel>
+        </Border>
+
+        <!--  Advanced  -->
+        <TextBlock Style="{StaticResource SectionTitleStyle}" Text="高级" />
+        <Border Style="{StaticResource CardStyle}">
+            <StackPanel>
+                <StackPanel Margin="0" Style="{StaticResource FieldRowStyle}">
+                    <TextBlock Style="{StaticResource FieldLabelStyle}" Text="解码方式" />
+                    <StackPanel x:Name="DecoderOptions" Orientation="Horizontal" Spacing="24">
+                        <RadioButton Content="自动（硬件优先）" GroupName="PlaybackDecoder" Style="{StaticResource SettingsRadioStyle}" Tag="auto" />
+                        <RadioButton Content="软件解码" GroupName="PlaybackDecoder" Style="{StaticResource SettingsRadioStyle}" Tag="software" />
+                    </StackPanel>
+                </StackPanel>
+                <TextBlock
+                    Margin="100,10,0,0"
+                    Style="{StaticResource NoteStyle}"
+                    Text="视频花屏、绿屏或无法播放时可尝试软件解码，会增加处理器占用。" />
+
+                <Border Style="{StaticResource DividerStyle}" />
+
+                <StackPanel Margin="0" Style="{StaticResource FieldRowStyle}">
+                    <TextBlock Style="{StaticResource FieldLabelStyle}" Text="缓存大小" />
+                    <StackPanel x:Name="CacheOptions" Orientation="Horizontal" Spacing="24">
+                        <RadioButton Content="省内存" GroupName="PlaybackCache" Style="{StaticResource SettingsRadioStyle}" Tag="small" />
+                        <RadioButton Content="标准" GroupName="PlaybackCache" Style="{StaticResource SettingsRadioStyle}" Tag="standard" />
+                        <RadioButton Content="流畅拖动" GroupName="PlaybackCache" Style="{StaticResource SettingsRadioStyle}" Tag="large" />
+                    </StackPanel>
+                </StackPanel>
+                <TextBlock
+                    Margin="100,10,0,0"
+                    Style="{StaticResource NoteStyle}"
+                    Text="缓存越大，往回拖动进度条越不需要重新加载，占用的内存也越多。" />
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

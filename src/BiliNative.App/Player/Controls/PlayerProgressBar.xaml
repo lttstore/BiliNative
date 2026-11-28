@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="BiliNative.App.Player.Controls.PlayerProgressBar"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:BiliNative.App.Controls"
+    Height="10">
+
+    <!--  progress-wrap: 10 high hit area, the 4px track sits at the top (padding-bottom 6)  -->
+    <Grid
+        x:Name="HitArea"
+        controls:HandCursor.IsEnabled="True"
+        Background="Transparent"
+        PointerCanceled="OnPointerExited"
+        PointerEntered="OnPointerEntered"
+        PointerExited="OnPointerExited"
+        PointerMoved="OnPointerMoved"
+        PointerPressed="OnPointerPressed"
+        PointerReleased="OnPointerReleased">
+        <Grid
+            x:Name="Track"
+            Height="4"
+            VerticalAlignment="Top"
+            RenderTransformOrigin="0.5,0.5">
+            <Grid.RenderTransform>
+                <ScaleTransform x:Name="TrackScale" />
+            </Grid.RenderTransform>
+            <!--  The track in one piece, for a video without chapters  -->
+            <Grid x:Name="Whole">
+                <Border Background="#33FFFFFF" CornerRadius="1.5" />
+                <Border
+                    x:Name="BufferedBar"
+                    Background="#4DFFFFFF"
+                    CornerRadius="1.5"
+                    RenderTransformOrigin="0,0.5">
+                    <Border.RenderTransform>
+                        <ScaleTransform x:Name="BufferedScale" ScaleX="0" />
+                    </Border.RenderTransform>
+                </Border>
+                <Border
+                    x:Name="PlayedBar"
+                    Background="#FFFF6699"
+                    CornerRadius="1.5"
+                    RenderTransformOrigin="0,0.5">
+                    <Border.RenderTransform>
+                        <ScaleTransform x:Name="PlayedScale" ScaleX="0" />
+                    </Border.RenderTransform>
+                </Border>
+            </Grid>
+
+            <!--  The track cut at the chapter boundaries, one column per piece; code fills it  -->
+            <Grid x:Name="Segments" Visibility="Collapsed" />
+        </Grid>
+
+        <Canvas IsHitTestVisible="False">
+            <!--  progress-thumb: 20x20 centred on the play position, scale 0 until hovered  -->
+            <Grid
+                x:Name="Thumb"
+                Canvas.Top="-8"
+                Width="20"
+                Height="20"
+                RenderTransformOrigin="0.5,0.5">
+                <Grid.RenderTransform>
+                    <ScaleTransform x:Name="ThumbScale" ScaleX="0" ScaleY="0" />
+                </Grid.RenderTransform>
+                <Ellipse
+                    Width="14"
+                    Height="14"
+                    Fill="#FFFFFFFF"
+                    Stroke="#FFFF6699"
+                    StrokeThickness="3" />
+            </Grid>
+
+            <!--  progress-move-indicator: 8x16, two 4px triangles following the pointer  -->
+            <Canvas
+                x:Name="MoveIndicator"
+                Canvas.Top="-6"
+                Width="8"
+                Height="16"
+                Visibility="Collapsed">
+                <Polygon Fill="#FFFF6699" Points="0,0 8,0 4,4" />
+                <Polygon Fill="#FFFF6699" Points="0,16 8,16 4,12" />
+            </Canvas>
+
+            <!--  progress-cursor: 10x10 white dot while dragging  -->
+            <Ellipse
+                x:Name="DragCursor"
+                Canvas.Top="-3"
+                Width="10"
+                Height="10"
+                Fill="#FFFFFFFF"
+                Visibility="Collapsed" />
+
+            <!--  Title of the chapter under the pointer, above the time label  -->
+            <Border
+                x:Name="ChapterLabel"
+                Canvas.Top="-62"
+                Height="18"
+                MaxWidth="260"
+                Padding="5,0"
+                Background="#E6141414"
+                CornerRadius="2"
+                Visibility="Collapsed">
+                <TextBlock
+                    x:Name="ChapterText"
+                    VerticalAlignment="Center"
+                    FontSize="12"
+                    Foreground="#FFFFFFFF"
+                    TextTrimming="CharacterEllipsis" />
+            </Border>
+
+            <!--  progress-popup: time label 22 above the bar  -->
+            <Border
+                x:Name="PreviewLabel"
+                Canvas.Top="-40"
+                Height="18"
+                Padding="5,0"
+                Background="#E6141414"
+                CornerRadius="2"
+                Visibility="Collapsed">
+                <TextBlock
+                    x:Name="PreviewText"
+                    VerticalAlignment="Center"
+                    FontSize="12"
+                    Foreground="#FFFFFFFF" />
+            </Border>
+        </Canvas>
+    </Grid>
+</UserControl>

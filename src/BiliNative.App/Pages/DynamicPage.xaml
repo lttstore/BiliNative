@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Page
+    x:Class="BiliNative.App.Pages.DynamicPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:BiliNative.App.Controls"
+    xmlns:dynamic="using:BiliNative.App.Controls.Dynamic"
+    xmlns:home="using:BiliNative.App.Pages.Home"
+    NavigationCacheMode="Required">
+    <Page.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="ms-appx:///Controls/ButtonStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Page.Resources>
+
+    <!--  The page-wide F5 accelerator must not show WinUI's automatic key tooltip over the cards.  -->
+    <Grid x:Name="PageRoot" KeyboardAcceleratorPlacementMode="Hidden">
+        <Grid.KeyboardAccelerators>
+            <KeyboardAccelerator Key="F5" Invoked="OnRefreshAccelerator" />
+        </Grid.KeyboardAccelerators>
+
+        <Grid x:Name="FeedsRoot" Visibility="Collapsed">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="261" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!--  UP list: 260 wide with a 1px line_light right edge, scrolling on its own; padding 20 16, items 228x52  -->
+            <Border BorderBrush="{ThemeResource LineLightBrush}" BorderThickness="0,0,1,0">
+                <ScrollViewer Style="{StaticResource PageScrollViewerStyle}">
+                    <StackPanel x:Name="UpList" Padding="16,20,16,20" />
+                </ScrollViewer>
+            </Border>
+
+            <Grid x:Name="MainArea" Grid.Column="1" SizeChanged="OnMainAreaSizeChanged">
+                <!--  综合: bg2; anchor column 20, card column 595 and the 关注直播 column 260 (10 left padding), centred  -->
+                <ScrollViewer
+                    x:Name="AllScroller"
+                    Background="{ThemeResource Bg2Brush}"
+                    Style="{StaticResource PageScrollViewerStyle}"
+                    ViewChanged="OnScrollViewChanged">
+                    <Grid x:Name="AllWrapper" HorizontalAlignment="Center">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="20" />
+                            <ColumnDefinition Width="595" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <dynamic:DynamicFeedView
+                            x:Name="AllFeed"
+                            Grid.Column="1"
+                            Margin="0,10,0,20"
+                            EmptyText="关注的UP主还没有发布动态"
+                            LogName="dynamic-all" />
+
+                        <!--  Pinned 10 below the top of the scroll area while the cards scroll  -->
+                        <Grid
+                            x:Name="LiveColumn"
+                            Grid.Column="2"
+                            Padding="10,10,0,0"
+                            VerticalAlignment="Top"
+                            Visibility="Collapsed">
+                            <Grid.RenderTransform>
+                                <TranslateTransform x:Name="LiveShift" />
+                            </Grid.RenderTransform>
+                            <Border
+                                x:Name="LivePanel"
+                                Padding="0,16,0,8"
+                                Background="{ThemeResource Bg1Brush}"
+                                CornerRadius="6">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <Grid Margin="16,0,16,6">
+                                        <TextBlock
+                                            x:Name="LiveTitle"
+                                            FontSize="16"
+                                            FontWeight="Bold"
+                                            LineHeight="22"
+                                            LineStackingStrategy="BlockLineHeight"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <Button
+                                            x:Name="LiveMoreButton"
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Center"
+                                            controls:HandCursor.IsEnabled="True"
+                                            Click="OnLiveMoreClick"
+                                            Style="{StaticResource BiliBareButtonStyle}">
+                                            <TextBlock
+                                                FontSize="13"
+                                                Style="{StaticResource Text3TextStyle}"
+                                                Text="更多 &gt;" />
+                                        </Button>
+                                    </Grid>
+                                    <ScrollViewer
+                                        x:Name="LiveScroller"
+                                        Grid.Row="1"
+                                        Style="{StaticResource PageScrollViewerStyle}">
+                                        <StackPanel x:Name="LiveList" Padding="6,0,6,0" />
+                                    </ScrollViewer>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </Grid>
+                </ScrollViewer>
+
+                <!--  视频: col_4 col_sm_3 col_lg_1_5, gutter 20, row spacing 30, padding 20 40 0  -->
+                <ScrollViewer
+                    x:Name="VideoScroller"
+                    Style="{StaticResource PageScrollViewerStyle}"
+                    ViewChanged="OnScrollViewChanged"
+                    Visibility="Collapsed">
+                    <Border Padding="40,20,40,0">
+                        <home:HomeFeedGrid
+                            x:Name="VideoGrid"
+                            ColumnSpacing="20"
+                            EndText="没有更多视频了"
+                            LogName="dynamic-video"
+                            RowSpacing="30" />
+                    </Border>
+                </ScrollViewer>
+
+                <!--  Floating buttons: right 20, bottom 80 at the top of the list and 30 after scrolling  -->
+                <StackPanel
+                    x:Name="FloatPanel"
+                    Margin="0,0,20,80"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Bottom"
+                    Spacing="6">
+                    <Grid Width="44">
+                        <Border x:Name="RefreshShadow" CornerRadius="8" />
+                        <Button
+                            x:Name="RefreshButton"
+                            Width="44"
+                            MinHeight="44"
+                            Background="{ThemeResource Bg1FloatBrush}"
+                            BorderBrush="{ThemeResource LineRegularBrush}"
+                            BorderThickness="1"
+                            Click="OnRefreshClick"
+                            CornerRadius="8"
+                            Style="{StaticResource BiliBareButtonStyle}">
+                            <controls:BiliIcon
+                                x:Name="RefreshIcon"
+                                Width="24"
+                                Height="24"
+                                Foreground="{ThemeResource Text1Brush}"
+                                Glyph="FloatRefresh"
+                                RenderTransformOrigin="0.5,0.5" />
+                        </Button>
+                    </Grid>
+                    <Grid
+                        x:Name="TopHost"
+                        Width="44"
+                        Visibility="Collapsed">
+                        <Border x:Name="TopShadow" CornerRadius="8" />
+                        <Button
+                            Width="44"
+                            MinHeight="44"
+                            Padding="0,4"
+                            Background="{ThemeResource Bg1FloatBrush}"
+                            BorderBrush="{ThemeResource LineRegularBrush}"
+                            BorderThickness="1"
+                            Click="OnBackToTopClick"
+                            CornerRadius="8"
+                            Style="{StaticResource BiliBareButtonStyle}">
+                            <StackPanel HorizontalAlignment="Center" Spacing="3">
+                                <controls:BiliIcon
+                                    Width="15"
+                                    Height="8"
+                                    HorizontalAlignment="Center"
+                                    Foreground="{ThemeResource Text1Brush}"
+                                    Glyph="FloatBackToTop" />
+                                <TextBlock
+                                    HorizontalAlignment="Center"
+                                    FontSize="12"
+                                    Foreground="{ThemeResource Text1Brush}"
+                                    LineHeight="15"
+                                    LineStackingStrategy="BlockLineHeight"
+                                    Text="顶部" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                </StackPanel>
+            </Grid>
+        </Grid>
+
+        <!--  Logged out: the feed belongs to an account  -->
+        <StackPanel
+            x:Name="LoginPlaceholder"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Visibility="Collapsed">
+            <controls:EmptyState Text="登录后即可查看关注的UP主动态" />
+            <Button
+                Width="140"
+                Height="32"
+                MinHeight="32"
+                HorizontalAlignment="Center"
+                Click="OnLoginClick"
+                Style="{StaticResource BiliPinkButtonStyle}">
+                <TextBlock
+                    VerticalAlignment="Center"
+                    Foreground="{ThemeResource TextWhiteBrush}"
+                    Text="立即登录" />
+            </Button>
+        </StackPanel>
+    </Grid>
+</Page>
