@@ -47,6 +47,11 @@ jobs:
           -p:Version=${{ steps.version.outputs.version }}
           -o publish
 
+      - name: Check publish output
+        shell: pwsh
+        # The app cannot load its XAML without its resource index
+        run: if (-not (Test-Path publish/BiliNative.pri)) { throw "publish/BiliNative.pri is missing" }
+
       - name: Pack and upload
         shell: pwsh
         env:
