@@ -61,6 +61,7 @@ public partial class App : Application
             MainWindow.Activate();
             _ = AccountService.InitializeAsync();
             Player.PlayerWindowManager.Initialize();
+            _ = UpdateService.CheckAsync();
         }
         catch (Exception ex)
         {

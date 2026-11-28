@@ -329,6 +329,54 @@
                                 TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
+
+                    <TextBlock
+                        Margin="0,28,0,12"
+                        FontSize="18"
+                        FontWeight="Medium"
+                        Text="关于" />
+
+                    <Border
+                        Padding="24,20,24,24"
+                        Background="{ThemeResource Bg1Brush}"
+                        BorderBrush="{ThemeResource LineRegularBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8">
+                        <StackPanel>
+                            <TextBlock
+                                x:Name="VersionText"
+                                FontSize="16"
+                                FontWeight="Medium" />
+                            <TextBlock
+                                x:Name="UpdateStatusText"
+                                Margin="0,6,0,0"
+                                FontSize="12"
+                                Foreground="{ThemeResource Text3Brush}"
+                                LineHeight="16"
+                                LineStackingStrategy="BlockLineHeight"
+                                TextWrapping="Wrap" />
+                            <StackPanel
+                                Margin="0,12,0,0"
+                                Orientation="Horizontal"
+                                Spacing="10">
+                                <Button
+                                    x:Name="CheckUpdateButton"
+                                    Height="30"
+                                    MinHeight="30"
+                                    Click="OnCheckUpdateClick"
+                                    Content="检查更新"
+                                    Style="{StaticResource BiliButtonStyle}" />
+                                <Button
+                                    x:Name="RestartUpdateButton"
+                                    Height="30"
+                                    MinHeight="30"
+                                    Click="OnRestartUpdateClick"
+                                    Content="立即重启并更新"
+                                    Style="{StaticResource BiliPinkButtonStyle}"
+                                    Visibility="Collapsed" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
 
                 <settings:PlaybackSettingsView x:Name="PlaybackPanel" Visibility="Collapsed" />

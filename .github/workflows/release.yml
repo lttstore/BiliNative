@@ -1,0 +1,63 @@
+name: Release
+
+# Every push to main publishes a release that installed copies pick up as an update
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**.md"
+      - "LICENSE"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  VELOPACK_VERSION: 1.2.161
+  PACK_ID: BiliNativeApp
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Version
+        id: version
+        shell: bash
+        run: echo "version=0.1.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch libmpv
+        shell: pwsh
+        run: ./tools/fetch-libmpv.ps1
+
+      - name: Publish
+        run: >
+          dotnet publish src/BiliNative.App/BiliNative.App.csproj
+          -c Release -r win-x64 --self-contained -p:Platform=x64
+          -p:Version=${{ steps.version.outputs.version }}
+          -o publish
+
+      - name: Pack and upload
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          REPO_URL: https://github.com/${{ github.repository }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          dotnet tool install -g vpk --version $env:VELOPACK_VERSION
+          # The previous release lets vpk build a delta package against it
+          vpk download github --repoUrl $env:REPO_URL --token $env:GH_TOKEN
+          vpk pack --packId $env:PACK_ID --packVersion $env:VERSION --packDir publish --mainExe BiliNative.exe `
+            --packTitle BiliNative --packAuthors lttstore --icon src/BiliNative.App/Assets/AppIcon.ico
+          vpk upload github --repoUrl $env:REPO_URL --token $env:GH_TOKEN --publish `
+            --releaseName "BiliNative $env:VERSION" --tag "v$env:VERSION"

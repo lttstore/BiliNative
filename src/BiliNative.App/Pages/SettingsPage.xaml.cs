@@ -52,6 +52,8 @@ public sealed partial class SettingsPage : Page
         RebuildCustomRows();
         SyncDownloadUi();
         ConfirmLinksCheck.IsChecked = AppSettings.Current.ConfirmExternalLinks;
+        VersionText.Text = $"BiliNative {UpdateService.CurrentVersion}";
+        SyncUpdateUi();
 
         SectionTabs.SetItems(["基础设置", "播放与画质", "字幕与翻译"]);
         SectionTabs.SelectionChanged += (_, index) => ShowTab(index);
@@ -85,6 +87,8 @@ public sealed partial class SettingsPage : Page
     {
         App.Cdn.BenchmarkCompleted += OnBenchmarkCompleted;
         ActualThemeChanged += OnActualThemeChanged;
+        UpdateService.StateChanged += OnUpdateStateChanged;
+        SyncUpdateUi();
         _ = RefreshHealthAsync();
     }
 
@@ -92,6 +96,7 @@ public sealed partial class SettingsPage : Page
     {
         App.Cdn.BenchmarkCompleted -= OnBenchmarkCompleted;
         ActualThemeChanged -= OnActualThemeChanged;
+        UpdateService.StateChanged -= OnUpdateStateChanged;
     }
 
     private void OnBenchmarkCompleted(object? sender, CdnBenchmarkSnapshot e)
@@ -629,6 +634,33 @@ public sealed partial class SettingsPage : Page
         AppSettings.Current.Save();
         App.Cdn.Options = _cdn.ApplyTo(App.Cdn.Options);
     }
+
+    #endregion
+
+    #region About
+
+    private void OnUpdateStateChanged() => DispatcherQueue.TryEnqueue(SyncUpdateUi);
+
+    private void SyncUpdateUi()
+    {
+        var state = UpdateService.State;
+        UpdateStatusText.Text = state switch
+        {
+            UpdateState.Checking => "正在检查更新…",
+            UpdateState.Downloading => $"正在下载 {UpdateService.NewVersion}（{UpdateService.Progress}%）",
+            UpdateState.Ready => $"新版本 {UpdateService.NewVersion} 已下载，下次启动时自动完成更新。",
+            UpdateState.UpToDate => "已是最新版本。",
+            UpdateState.Failed => "检查更新失败，请稍后再试。",
+            UpdateState.NotInstalled => "当前为开发版本，安装版才能自动更新。",
+            _ => "启动时会自动检查并下载新版本。",
+        };
+        CheckUpdateButton.IsEnabled = state is UpdateState.Idle or UpdateState.UpToDate or UpdateState.Failed;
+        RestartUpdateButton.Visibility = state == UpdateState.Ready ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void OnCheckUpdateClick(object sender, RoutedEventArgs e) => _ = UpdateService.CheckAsync();
+
+    private void OnRestartUpdateClick(object sender, RoutedEventArgs e) => UpdateService.RestartToApply();
 
     #endregion
 }
