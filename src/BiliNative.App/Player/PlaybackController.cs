@@ -48,6 +48,9 @@ internal sealed class PlaybackController : IDisposable
     /// <summary>A picture that stands still this long between two consecutive frames is logged as a hitch.</summary>
     private static readonly TimeSpan FrameHitchThreshold = TimeSpan.FromMilliseconds(100);
 
+    /// <summary>How long after super resolution changed a halting picture is still put down to it.</summary>
+    private static readonly TimeSpan SuperResolutionSettleTime = TimeSpan.FromSeconds(20);
+
     /// <summary>A load that never reaches the first frame counts as a stall after this long.</summary>
     private static readonly TimeSpan StartupStallTimeout = TimeSpan.FromSeconds(6);
 
@@ -109,6 +112,16 @@ internal sealed class PlaybackController : IDisposable
 
     /// <summary>The quality and codec choice of the stream being played, to return to when a switch fails.</summary>
     private int _settledQualityQn;
+    private long _superResolutionSettlesAt;
+
+    /// <summary>
+    /// Whether a picture that halts or falls behind says something about the stream: not while super resolution
+    /// is on or has just changed, which loads the graphics adapter far more than decoding does and has a remedy
+    /// of its own. The automatic quality would otherwise leave streams this machine plays well, and remember them
+    /// as too heavy for it.
+    /// </summary>
+    private bool StreamAnswersForDevice =>
+        _vm.SuperResolutionTarget == 0 && Environment.TickCount64 >= Volatile.Read(ref _superResolutionSettlesAt);
     private int _settledCodecMode;
 
     /// <summary>Counts loads, so that results of work started for an earlier load are dropped.</summary>
@@ -533,7 +546,10 @@ internal sealed class PlaybackController : IDisposable
             var buffered = Math.Max(0, _cacheEnd - seconds);
             Volatile.Write(ref _lastHitchMilliseconds, frozen.TotalMilliseconds);
             Volatile.Write(ref _lastHitchAt, now);
-            _auto.OnHitch(Environment.TickCount64, buffered);
+            if (StreamAnswersForDevice)
+            {
+                _auto.OnHitch(Environment.TickCount64, buffered);
+            }
             AppLog.Write("playback", FormattableString.Invariant(
                 $"frame hitch {frozen.TotalMilliseconds:0} ms at {seconds:0.0}s, {buffered:0.0}s buffered"));
         }
@@ -604,6 +620,10 @@ internal sealed class PlaybackController : IDisposable
             case nameof(PlayerViewModel.QualityQn):
             case nameof(PlayerViewModel.CodecMode):
                 SwitchStreams();
+                break;
+            case nameof(PlayerViewModel.SuperResolutionTarget):
+            case nameof(PlayerViewModel.IsSwitchingSuperResolution):
+                Volatile.Write(ref _superResolutionSettlesAt, Environment.TickCount64 + (long)SuperResolutionSettleTime.TotalMilliseconds);
                 break;
             case nameof(PlayerViewModel.AspectMode):
                 _mpv.SetProperty("video-aspect-override", _vm.AspectMode switch { 1 => "4:3", 2 => "16:9", _ => "no" });
@@ -1328,6 +1348,10 @@ internal sealed class PlaybackController : IDisposable
         }
         var now = Environment.TickCount64;
         var cachedToEnd = _vm.Duration > 0 && _cacheEnd >= _vm.Duration - 1;
+        if (!StreamAnswersForDevice)
+        {
+            stats = stats with { AvSyncSeconds = 0, DroppedFrames = 0 };
+        }
         _auto.AddSample(now, stats, Math.Max(0, _cacheEnd - _position), cachedToEnd, _vm.Speed, _voFrameDrop != 0);
         if (_auto.TakeStartSample(now) is { } start)
         {
