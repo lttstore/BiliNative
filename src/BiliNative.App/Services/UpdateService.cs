@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Reflection;
 using Velopack;
+using Velopack.Locators;
 using Velopack.Sources;
 
 namespace BiliNative.App.Services;
@@ -9,92 +11,261 @@ public enum UpdateState
     /// <summary>Nothing checked yet in this session.</summary>
     Idle,
     Checking,
-    Downloading,
-    /// <summary>A newer release is downloaded; it is applied on the next launch, or now by restarting.</summary>
-    Ready,
+    /// <summary>A newer release is published; <see cref="UpdateService.Offer"/> describes it.</summary>
+    Available,
     UpToDate,
     Failed,
     /// <summary>Running from a development build rather than an installation, so there is nothing to update.</summary>
     NotInstalled,
 }
 
+/// <summary>A newer release found by a check, ready to be downloaded and installed.</summary>
+public sealed class UpdateOffer
+{
+    internal UpdateOffer(UpdateInfo info)
+    {
+        Info = info;
+        Version = info.TargetFullRelease.Version.ToString();
+        Notes = ReleaseNotes.Parse(info.TargetFullRelease.NotesMarkdown);
+
+        // Mirrors Velopack's choice between the delta chain and the full package
+        var deltas = info.DeltasToTarget;
+        var deltaSize = deltas.Sum(d => d.Size);
+        UsesDeltas = info.BaseRelease?.FileName is not null && deltas.Length is > 0 and <= MaxDeltas
+            && deltaSize <= info.TargetFullRelease.Size;
+        DownloadBytes = UsesDeltas ? deltaSize : info.TargetFullRelease.Size;
+    }
+
+    /// <summary>Velopack's default for <c>UpdateOptions.MaximumDeltasBeforeFallback</c>.</summary>
+    private const int MaxDeltas = 10;
+
+    internal UpdateInfo Info { get; }
+
+    public string Version { get; }
+
+    public ReleaseNotes Notes { get; }
+
+    /// <summary>Bytes the download transfers: the delta packages, or the full package.</summary>
+    public long DownloadBytes { get; }
+
+    /// <summary>The download is a chain of deltas that Velopack then merges into the full package.</summary>
+    public bool UsesDeltas { get; }
+}
+
+public enum UpdateStage
+{
+    Downloading,
+    /// <summary>Verifying the download and, for deltas, merging them into the new full package.</summary>
+    Preparing,
+}
+
+/// <param name="Fraction">Progress through <paramref name="Stage"/>, 0–1.</param>
+public readonly record struct UpdateProgress(UpdateStage Stage, double Fraction, long ReceivedBytes);
+
+/// <summary>An installation the previous session started that did not take effect.</summary>
+public sealed record InstallFailure(string Version, string? Detail);
+
 /// <summary>
-/// Updates from the GitHub releases of the public repository through Velopack. A check downloads the newer release
-/// (as a delta where possible); Velopack applies it on the next launch, or <see cref="RestartToApply"/> applies it now.
+/// Updates from the GitHub releases of the public repository through Velopack. A check only looks for a newer
+/// release; downloading and installing happen when the person asks for them. Installing exits the app, and
+/// Velopack's Update.exe swaps in the new version and starts it again.
 /// </summary>
 public static class UpdateService
 {
     private const string RepositoryUrl = "https://github.com/lttstore/BiliNative";
 
     private static readonly UpdateManager Manager = new(new GithubSource(RepositoryUrl, null, false));
-    private static Task? _running;
-    private static UpdateInfo? _ready;
+    private static readonly string PendingInstallPath = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BiliNative", "pending-update.txt");
+    private static Task<UpdateOffer?>? _running;
 
-    /// <summary>Raised on a background thread whenever <see cref="State"/> or <see cref="Progress"/> changes.</summary>
+    /// <summary>Raised on a background thread whenever <see cref="State"/> changes.</summary>
     public static event Action? StateChanged;
 
     public static UpdateState State { get; private set; } = Manager.IsInstalled ? UpdateState.Idle : UpdateState.NotInstalled;
 
-    /// <summary>Download progress, 0–100, while <see cref="State"/> is <see cref="UpdateState.Downloading"/>.</summary>
-    public static int Progress { get; private set; }
-
-    /// <summary>Version of the release being downloaded or ready to apply.</summary>
-    public static string? NewVersion { get; private set; }
+    /// <summary>The newer release found by the last check.</summary>
+    public static UpdateOffer? Offer { get; private set; }
 
     /// <summary>Installed version, or the build's own version when running a development build.</summary>
     public static string CurrentVersion { get; } = Manager.CurrentVersion?.ToString() ?? BuildVersion();
 
-    /// <summary>Checks for a newer release and downloads it. Concurrent calls share the run in progress.</summary>
-    public static Task CheckAsync()
+    /// <summary>Velopack's own log, where Update.exe records why an installation failed.</summary>
+    public static string VelopackLogPath { get; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "velopack",
+        $"velopack_{Manager.AppId ?? "BiliNativeApp"}.log");
+
+    /// <summary>Looks for a newer release. Concurrent calls share the run in progress.</summary>
+    public static Task<UpdateOffer?> CheckAsync()
     {
-        if (State is UpdateState.NotInstalled or UpdateState.Ready)
+        if (State == UpdateState.NotInstalled)
         {
-            return Task.CompletedTask;
+            return Task.FromResult<UpdateOffer?>(null);
         }
-        return _running ??= RunAsync();
+        return _running ??= RunCheckAsync();
     }
 
-    /// <summary>Applies the downloaded release and restarts the app.</summary>
-    public static void RestartToApply()
+    /// <summary>
+    /// Downloads the offered release. When <paramref name="cancel"/> fires, or the download fails, everything it
+    /// wrote is deleted, so the next attempt starts from the beginning.
+    /// </summary>
+    public static async Task DownloadAsync(UpdateOffer offer, Action<UpdateProgress> progress, CancellationToken cancel)
     {
-        if (_ready is { } info)
+        // Velopack reports 0–70 while downloading deltas and 70–100 while merging them; a full package is 0–100
+        void Report(int percent)
         {
-            Manager.ApplyUpdatesAndRestart(info.TargetFullRelease);
+            if (offer.UsesDeltas && percent > 70)
+            {
+                progress(new UpdateProgress(UpdateStage.Preparing, (percent - 70) / 30.0, offer.DownloadBytes));
+                return;
+            }
+            var fraction = offer.UsesDeltas ? percent / 70.0 : percent / 100.0;
+            progress(new UpdateProgress(UpdateStage.Downloading, fraction, (long)(offer.DownloadBytes * fraction)));
+        }
+
+        try
+        {
+            progress(new UpdateProgress(UpdateStage.Downloading, 0, 0));
+            await Manager.DownloadUpdatesAsync(offer.Info, Report, cancel).ConfigureAwait(false);
+            cancel.ThrowIfCancellationRequested();
+            progress(new UpdateProgress(UpdateStage.Preparing, 1, offer.DownloadBytes));
+            AppLog.Write("update", $"{offer.Version} downloaded");
+        }
+        catch (Exception ex)
+        {
+            DiscardDownloads();
+            if (ex is OperationCanceledException && cancel.IsCancellationRequested)
+            {
+                AppLog.Write("update", $"{offer.Version} download canceled");
+                throw new OperationCanceledException(cancel);
+            }
+            AppLog.Write("update", $"{offer.Version} download failed: {ex.Message}");
+            throw;
         }
     }
 
-    private static async Task RunAsync()
+    /// <summary>Exits the app; Velopack installs the downloaded release and starts the new version.</summary>
+    public static void InstallAndRestart(UpdateOffer offer)
+    {
+        // Where Velopack's log ends now, so a failure report reads only what this installation adds
+        var logLength = File.Exists(VelopackLogPath) ? new FileInfo(VelopackLogPath).Length : 0;
+        Directory.CreateDirectory(Path.GetDirectoryName(PendingInstallPath)!);
+        File.WriteAllLines(PendingInstallPath, [offer.Version, logLength.ToString(CultureInfo.InvariantCulture)]);
+        AppLog.Write("update", $"installing {offer.Version}");
+        Manager.ApplyUpdatesAndRestart(offer.Info.TargetFullRelease);
+    }
+
+    /// <summary>
+    /// The installation the previous session started, when the app still runs the older version. Reports it once:
+    /// the record is cleared by this call.
+    /// </summary>
+    public static InstallFailure? TakeInstallFailure()
+    {
+        try
+        {
+            if (!File.Exists(PendingInstallPath))
+            {
+                return null;
+            }
+            var lines = File.ReadAllLines(PendingInstallPath);
+            File.Delete(PendingInstallPath);
+            var version = lines.ElementAtOrDefault(0)?.Trim() ?? "";
+            _ = long.TryParse(lines.ElementAtOrDefault(1), NumberStyles.None, CultureInfo.InvariantCulture, out var logOffset);
+            if (Manager.CurrentVersion is not { } current
+                || !SemanticVersion.TryParse(version, out var target)
+                || current >= target)
+            {
+                return null;
+            }
+            AppLog.Write("update", $"installing {version} did not take effect");
+            return new InstallFailure(version, LastLoggedError(logOffset));
+        }
+        catch (Exception ex)
+        {
+            AppLog.Write("update", "reading the pending installation failed: " + ex.Message);
+            return null;
+        }
+    }
+
+    /// <summary>Deletes downloaded releases newer than this one and any incomplete download.</summary>
+    public static void DiscardDownloads()
+    {
+        try
+        {
+            var locator = VelopackLocator.Current;
+            if (locator.PackagesDir is not { } dir || !Directory.Exists(dir))
+            {
+                return;
+            }
+            foreach (var package in locator.GetLocalPackages())
+            {
+                if (Manager.CurrentVersion is { } current && package.Version > current && package.FileName is { } name)
+                {
+                    File.Delete(Path.Combine(dir, name));
+                }
+            }
+            foreach (var partial in Directory.EnumerateFiles(dir, "*.partial"))
+            {
+                File.Delete(partial);
+            }
+        }
+        catch (Exception ex)
+        {
+            AppLog.Write("update", "discarding downloads failed: " + ex.Message);
+        }
+    }
+
+    private static async Task<UpdateOffer?> RunCheckAsync()
     {
         try
         {
             Set(UpdateState.Checking);
             var info = await Manager.CheckForUpdatesAsync().ConfigureAwait(false);
-            if (info is null)
-            {
-                Set(UpdateState.UpToDate);
-                return;
-            }
-
-            NewVersion = info.TargetFullRelease.Version.ToString();
-            Progress = 0;
-            Set(UpdateState.Downloading);
-            await Manager.DownloadUpdatesAsync(info, progress =>
-            {
-                Progress = progress;
-                StateChanged?.Invoke();
-            }).ConfigureAwait(false);
-            _ready = info;
-            Set(UpdateState.Ready);
-            AppLog.Write("update", $"{NewVersion} downloaded");
+            Offer = info is null ? null : new UpdateOffer(info);
+            Set(Offer is null ? UpdateState.UpToDate : UpdateState.Available);
+            return Offer;
         }
         catch (Exception ex)
         {
             AppLog.Write("update", "check failed: " + ex.Message);
             Set(UpdateState.Failed);
+            return null;
         }
         finally
         {
             _running = null;
+        }
+    }
+
+    /// <summary>
+    /// The message of the last error line Velopack logged past <paramref name="offset"/>, without its process and
+    /// time prefix.
+    /// </summary>
+    private static string? LastLoggedError(long offset)
+    {
+        try
+        {
+            if (!File.Exists(VelopackLogPath))
+            {
+                return null;
+            }
+            using var stream = new FileStream(VelopackLogPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            stream.Seek(offset <= stream.Length ? offset : 0, SeekOrigin.Begin);
+            using var reader = new StreamReader(stream);
+            string? last = null;
+            while (reader.ReadLine() is { } line)
+            {
+                var marker = line.IndexOf("[error]", StringComparison.OrdinalIgnoreCase);
+                if (marker >= 0)
+                {
+                    last = line[(marker + "[error]".Length)..].Trim();
+                }
+            }
+            return string.IsNullOrEmpty(last) ? null : last;
+        }
+        catch (IOException)
+        {
+            return null;
         }
     }
 

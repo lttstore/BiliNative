@@ -53,6 +53,7 @@ jobs:
         run: if (-not (Test-Path publish/BiliNative.pri)) { throw "publish/BiliNative.pri is missing" }
 
       - name: Pack and upload
+        # RELEASE_NOTES.md becomes the notes the update prompt shows for this release
         shell: pwsh
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -63,6 +64,7 @@ jobs:
           # The previous release lets vpk build a delta package against it
           vpk download github --repoUrl $env:REPO_URL --token $env:GH_TOKEN
           vpk pack --packId $env:PACK_ID --packVersion $env:VERSION --packDir publish --mainExe BiliNative.exe `
-            --packTitle BiliNative --packAuthors lttstore --icon src/BiliNative.App/Assets/AppIcon.ico
+            --packTitle BiliNative --packAuthors lttstore --icon src/BiliNative.App/Assets/AppIcon.ico `
+            --releaseNotes RELEASE_NOTES.md
           vpk upload github --repoUrl $env:REPO_URL --token $env:GH_TOKEN --publish `
             --releaseName "BiliNative $env:VERSION" --tag "v$env:VERSION"

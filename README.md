@@ -11,7 +11,11 @@ BiliNative 是一个用 WinUI 3 和 .NET 编写的哔哩哔哩 Windows 原生客
 - **安装版** `BiliNativeApp-win-Setup.exe`：运行后直接安装并启动，无需管理员权限。应用安装在 `%LocalAppData%\BiliNativeApp`（即 `C:\Users\<用户名>\AppData\Local\BiliNativeApp`），并在开始菜单和桌面创建快捷方式。
 - **便携版** `BiliNativeApp-win-Portable.zip`：解压到任意位置，运行其中的 `BiliNative.exe`。需要自定义安装位置时选择此版本。
 
-两个版本都会在启动时于后台下载新版本，下次启动时自动完成更新；也可以在「设置 › 关于」中手动检查。便携版请放在当前用户有写入权限的目录（例如不要放进 `Program Files`），否则无法自动更新。
+两个版本都会在启动时检查新版本，发现后弹出更新窗口，确认下载后自动安装并重启；也可以在「设置 › 关于」中手动检查。便携版请放在当前用户有写入权限的目录（例如不要放进 `Program Files`），否则无法自动更新。
+
+## 发布
+
+每次推送到 `main` 都会由 CI 发布一个新版本。更新窗口显示的内容来自仓库根目录的 `RELEASE_NOTES.md`：`## 重要更新` 小节的条目默认展示，其余小节在展开后显示。发布前按本次改动更新这个文件。
 
 ## 构建
 

@@ -401,6 +401,11 @@ public sealed partial class MainWindow : Window
     /// <summary>Whether the startup splash still covers the window.</summary>
     public bool IsSplashShown { get; private set; } = true;
 
+    private readonly TaskCompletionSource _splashDismissed = new();
+
+    /// <summary>Completes once the startup splash starts fading out.</summary>
+    public Task SplashDismissed => _splashDismissed.Task;
+
     /// <summary>Longest time the window waits off screen when its first frame does not arrive.</summary>
     private static readonly TimeSpan FirstFrameTimeout = TimeSpan.FromSeconds(3);
     private RectInt32 _startBounds;
@@ -458,6 +463,7 @@ public sealed partial class MainWindow : Window
             return;
         }
         IsSplashShown = false;
+        _splashDismissed.TrySetResult();
         _splashTimer?.Stop();
         _splashTimer = null;
         var fade = new DoubleAnimation

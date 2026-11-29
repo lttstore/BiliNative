@@ -367,11 +367,11 @@
                                     Content="检查更新"
                                     Style="{StaticResource BiliButtonStyle}" />
                                 <Button
-                                    x:Name="RestartUpdateButton"
+                                    x:Name="ViewUpdateButton"
                                     Height="30"
                                     MinHeight="30"
-                                    Click="OnRestartUpdateClick"
-                                    Content="立即重启并更新"
+                                    Click="OnViewUpdateClick"
+                                    Content="查看更新"
                                     Style="{StaticResource BiliPinkButtonStyle}"
                                     Visibility="Collapsed" />
                             </StackPanel>

@@ -55,13 +55,13 @@ public partial class App : Application
     {
         try
         {
-            MainWindow = new MainWindow();
+            var window = MainWindow = new MainWindow();
             DownloadsReady = DownloadStores.Live.InitializeAsync();
             DownloadActionHandlers.Register();
             MainWindow.Activate();
             _ = AccountService.InitializeAsync();
             Player.PlayerWindowManager.Initialize();
-            _ = UpdateService.CheckAsync();
+            _ = Controls.UpdateDialog.PromptAtLaunchAsync(() => window.Content as FrameworkElement, window.SplashDismissed);
         }
         catch (Exception ex)
         {

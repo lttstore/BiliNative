@@ -647,20 +647,31 @@ public sealed partial class SettingsPage : Page
         UpdateStatusText.Text = state switch
         {
             UpdateState.Checking => "正在检查更新…",
-            UpdateState.Downloading => $"正在下载 {UpdateService.NewVersion}（{UpdateService.Progress}%）",
-            UpdateState.Ready => $"新版本 {UpdateService.NewVersion} 已下载，下次启动时自动完成更新。",
+            UpdateState.Available => $"发现新版本 {UpdateService.Offer?.Version}。",
             UpdateState.UpToDate => "已是最新版本。",
             UpdateState.Failed => "检查更新失败，请稍后再试。",
             UpdateState.NotInstalled => "当前为开发版本，安装版才能自动更新。",
-            _ => "启动时会自动检查并下载新版本。",
+            _ => "启动时会自动检查新版本。",
         };
-        CheckUpdateButton.IsEnabled = state is UpdateState.Idle or UpdateState.UpToDate or UpdateState.Failed;
-        RestartUpdateButton.Visibility = state == UpdateState.Ready ? Visibility.Visible : Visibility.Collapsed;
+        CheckUpdateButton.IsEnabled = state is not (UpdateState.Checking or UpdateState.NotInstalled);
+        ViewUpdateButton.Visibility = state == UpdateState.Available ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void OnCheckUpdateClick(object sender, RoutedEventArgs e) => _ = UpdateService.CheckAsync();
+    private async void OnCheckUpdateClick(object sender, RoutedEventArgs e)
+    {
+        if (await UpdateService.CheckAsync() is { } offer && IsLoaded)
+        {
+            UpdateDialog.Show(this, offer);
+        }
+    }
 
-    private void OnRestartUpdateClick(object sender, RoutedEventArgs e) => UpdateService.RestartToApply();
+    private void OnViewUpdateClick(object sender, RoutedEventArgs e)
+    {
+        if (UpdateService.Offer is { } offer)
+        {
+            UpdateDialog.Show(this, offer);
+        }
+    }
 
     #endregion
 }
