@@ -114,6 +114,9 @@ internal static partial class FrcProbe
         Console.WriteLine();
         Console.WriteLine(graph is null ? "== Without the filter" : $"== With vf=@frc:{graph}");
         var errors = new List<string>();
+
+        // Declared before the player, so disposed after it: the player's event thread sets it until the player is gone.
+        using var restarted = new AutoResetEvent(false);
         using var player = MpvPlayer.Create(window, graph is null ? options : [.. options, new("vf", $"@frc:{graph}")]);
         player.SetHttpHeaders(userAgent, Referer);
         player.LogMessage += (prefix, text) =>
@@ -124,7 +127,6 @@ internal static partial class FrcProbe
             }
             Console.WriteLine($"    mpv {prefix}: {text}");
         };
-        using var restarted = new AutoResetEvent(false);
         player.PlaybackRestarted += () => restarted.Set();
 
         var loadWatch = Stopwatch.StartNew();
