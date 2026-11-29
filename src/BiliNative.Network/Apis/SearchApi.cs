@@ -236,7 +236,7 @@ public sealed partial class SearchApi
             .Add("search_type", string.Empty)
             .Add("page", 1);
         var data = await _transport.GetDataAsync(
-            new BiliRequest { Url = BiliEndpoints.SearchAll, Query = parameters, SignWbi = true },
+            new BiliRequest { Url = BiliEndpoints.SearchAll, Query = parameters, SignWbi = true, Referrer = SearchReferrer(keyword) },
             BiliJsonContext.Default.BiliResponseSearchAllData,
             cancellationToken).ConfigureAwait(false);
 
@@ -279,10 +279,17 @@ public sealed partial class SearchApi
             .Add("from_source", string.Empty)
             .Add("from_spmid", "333.337");
         return _transport.GetDataAsync(
-            new BiliRequest { Url = BiliEndpoints.SearchType, Query = parameters, SignWbi = true },
+            new BiliRequest { Url = BiliEndpoints.SearchType, Query = parameters, SignWbi = true, Referrer = SearchReferrer(keyword) },
             BiliJsonContext.Default.BiliResponseSearchTypeData,
             cancellationToken);
     }
+
+    /// <summary>
+    /// The results page of the web search the requests come from. Without it, a logged-out session's result
+    /// requests are answered with a v_voucher challenge (-352) instead of results.
+    /// </summary>
+    private static Uri SearchReferrer(string keyword)
+        => new("https://search.bilibili.com/all?keyword=" + Uri.EscapeDataString(keyword.Trim()));
 
     private static QueryParameters CommonParameters(string keyword) => new QueryParameters()
         .Add("platform", "pc")
