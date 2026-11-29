@@ -64,6 +64,12 @@ BiliNative 是一个用 WinUI 3 和 .NET 编写的哔哩哔哩 Windows 原生客
 dotnet build src\BiliNative.App\BiliNative.App.csproj -c Release -p:Platform=x64
 ```
 
+## 致谢
+
+- [Bili CDN Switcher](https://github.com/liiliiliil/bili-cdn-switcher)（liiliiliil）：CDN 节点优选的候选节点、两阶段测速和切换策略参考了它的设计。
+- [哔哩助理 Bili.Copilot](https://github.com/Richasy/Bili.Copilot)（Richasy）：开发初期参考了它的整体架构和基于 mpv 的播放实现。
+- [bilibili-API-collect](https://github.com/SocialSisterYi/bilibili-API-collect)：接口参数与签名规则主要参考这个项目整理的文档。
+
 ## 素材与商标
 
 应用中的图标、插画与动画均为本项目自行绘制，生成脚本见 `tools/`。分享面板的 QQ、QQ空间、微信、微博图标取自 [Simple Icons](https://simpleicons.org)（CC0 1.0）。「哔哩哔哩」「bilibili」以及上述各品牌名称和标志是其各自所有者的商标。
