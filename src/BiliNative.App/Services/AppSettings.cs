@@ -16,7 +16,7 @@ internal sealed class AppSettings
 
     private static readonly object SaveLock = new();
 
-    /// <summary>Theme picked with the sidebar toggle: "light" or "dark"; null follows the system theme.</summary>
+    /// <summary>Theme picked in the settings or with the sidebar toggle: "light" or "dark"; null follows the system theme.</summary>
     public string? Theme { get; set; }
 
     /// <summary>Theme of the player window: "light" or "dark"; null follows the main window.</summary>

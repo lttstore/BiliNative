@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="BiliNative.App.Pages.Settings.NetworkSettingsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="ms-appx:///Controls/ButtonStyles.xaml" />
+                <ResourceDictionary Source="ms-appx:///Pages/Settings/SettingsStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <TextBlock
+            Margin="0,28,0,12"
+            FontSize="18"
+            FontWeight="Medium"
+            Text="CDN 节点" />
+
+        <Border
+            Padding="24,20,24,24"
+            Background="{ThemeResource Bg1Brush}"
+            BorderBrush="{ThemeResource LineRegularBrush}"
+            BorderThickness="1"
+            CornerRadius="8">
+            <StackPanel>
+                <TextBlock
+                    FontSize="16"
+                    FontWeight="Medium"
+                    Text="节点选择" />
+
+                <StackPanel Margin="0,12,0,0">
+                    <RadioButton
+                        x:Name="ModeAutoRadio"
+                        Checked="OnModeChecked"
+                        Content="自动优选（推荐）"
+                        GroupName="CdnMode"
+                        Style="{StaticResource SettingsRadioStyle}"
+                        Tag="auto" />
+                    <RadioButton
+                        x:Name="ModePinnedRadio"
+                        Checked="OnModeChecked"
+                        Content="指定节点"
+                        GroupName="CdnMode"
+                        Style="{StaticResource SettingsRadioStyle}"
+                        Tag="pinned" />
+                    <RadioButton
+                        x:Name="ModeOffRadio"
+                        Checked="OnModeChecked"
+                        Content="不切换（使用官方分配）"
+                        GroupName="CdnMode"
+                        Style="{StaticResource SettingsRadioStyle}"
+                        Tag="off" />
+                </StackPanel>
+                <TextBlock
+                    x:Name="ModeDescription"
+                    Margin="0,6,0,0"
+                    FontSize="12"
+                    Foreground="{ThemeResource Text3Brush}"
+                    LineHeight="16"
+                    LineStackingStrategy="BlockLineHeight"
+                    TextWrapping="Wrap" />
+
+                <StackPanel
+                    x:Name="PinnedRow"
+                    Margin="0,16,0,0"
+                    Orientation="Horizontal"
+                    Spacing="12"
+                    Visibility="Collapsed">
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource Text2Brush}"
+                        Text="节点" />
+                    <Button
+                        x:Name="PinnedButton"
+                        Width="420"
+                        HorizontalContentAlignment="Left"
+                        Style="{StaticResource BiliMenuButtonStyle}" />
+                </StackPanel>
+
+                <Border
+                    Height="1"
+                    Margin="0,20,0,20"
+                    Background="{ThemeResource LineLightBrush}" />
+
+                <Grid>
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        FontSize="16"
+                        FontWeight="Medium"
+                        Text="测速结果" />
+                    <Button
+                        HorizontalAlignment="Right"
+                        Click="OnRetestClick"
+                        Content="重新测速"
+                        Style="{StaticResource BiliButtonStyle}" />
+                </Grid>
+                <Grid
+                    Margin="0,12,0,0"
+                    Padding="12,0"
+                    ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="84" />
+                        <ColumnDefinition Width="72" />
+                        <ColumnDefinition Width="96" />
+                        <ColumnDefinition Width="120" />
+                        <ColumnDefinition Width="48" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock FontSize="12" Foreground="{ThemeResource Text3Brush}" Text="节点" />
+                    <TextBlock Grid.Column="1" FontSize="12" Foreground="{ThemeResource Text3Brush}" Text="速度" />
+                    <TextBlock Grid.Column="2" FontSize="12" Foreground="{ThemeResource Text3Brush}" Text="首包" />
+                    <TextBlock Grid.Column="3" FontSize="12" Foreground="{ThemeResource Text3Brush}" Text="最近测速" />
+                    <TextBlock Grid.Column="4" FontSize="12" Foreground="{ThemeResource Text3Brush}" Text="状态" />
+                </Grid>
+                <Border
+                    Height="1"
+                    Margin="0,8,0,0"
+                    Background="{ThemeResource LineLightBrush}" />
+                <StackPanel x:Name="HostRows" />
+
+                <Border
+                    Height="1"
+                    Margin="0,20,0,20"
+                    Background="{ThemeResource LineLightBrush}" />
+
+                <TextBlock
+                    FontSize="16"
+                    FontWeight="Medium"
+                    Text="自定义节点" />
+                <StackPanel
+                    Margin="0,12,0,0"
+                    Orientation="Horizontal"
+                    Spacing="10">
+                    <Border
+                        Width="360"
+                        Height="34"
+                        Padding="12,0"
+                        Background="{ThemeResource Bg2Brush}"
+                        BorderBrush="{ThemeResource LineRegularBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6">
+                        <TextBox
+                            x:Name="CustomHostBox"
+                            VerticalAlignment="Center"
+                            KeyDown="OnCustomHostKeyDown"
+                            PlaceholderText="例如 upos-sz-mirrorcos.bilivideo.com"
+                            Style="{StaticResource BareTextBoxStyle}" />
+                    </Border>
+                    <Button
+                        Click="OnAddCustomClick"
+                        Content="添加"
+                        Style="{StaticResource BiliPinkButtonStyle}" />
+                </StackPanel>
+                <StackPanel x:Name="CustomRows" Margin="0,8,0,0" />
+
+                <Border
+                    Height="1"
+                    Margin="0,20,0,20"
+                    Background="{ThemeResource LineLightBrush}" />
+
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <TextBlock
+                        VerticalAlignment="Center"
+                        FontSize="16"
+                        FontWeight="Medium"
+                        Text="刷新策略" />
+                    <Button
+                        x:Name="PolicyButton"
+                        Width="200"
+                        HorizontalContentAlignment="Left"
+                        Style="{StaticResource BiliMenuButtonStyle}" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

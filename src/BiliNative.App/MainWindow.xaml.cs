@@ -31,7 +31,8 @@ public sealed partial class MainWindow : Window
     {
         InitializeComponent();
         // The saved theme is applied before the first frame; without one the window follows the system theme.
-        RootGrid.RequestedTheme = AppSettings.Current.ThemeValue;
+        RootGrid.RequestedTheme = ResolveTheme(AppSettings.Current.ThemeValue);
+        _uiSettings.ColorValuesChanged += (_, _) => DispatcherQueue.TryEnqueue(OnSystemThemeChanged);
         ConfigureWindow();
 
         RootGrid.SizeChanged += (_, _) => OnRootSizeChanged();
@@ -302,10 +303,43 @@ public sealed partial class MainWindow : Window
 
     private static readonly TimeSpan ThemeFadeDuration = TimeSpan.FromMilliseconds(200);
     private static readonly TimeSpan ThemeIconDuration = TimeSpan.FromMilliseconds(250);
+    // Kept for the window's lifetime: ColorValuesChanged stops firing once the instance is collected.
+    private readonly Windows.UI.ViewManagement.UISettings _uiSettings = new();
     private bool _themeSwitching;
 
+    /// <summary>Raised after the theme preference (跟随系统, 浅色 or 深色) changes.</summary>
+    public event Action? ThemePreferenceChanged;
+
+    /// <summary>
+    /// Applies a theme preference: <see cref="ElementTheme.Default"/> follows the system theme, including later
+    /// system changes; the others fix the theme.
+    /// </summary>
+    public void SetThemePreference(ElementTheme preference) => _ = SwitchThemeAsync(preference);
+
+    // The sidebar button switches to the other theme and fixes it, whether or not the system theme was followed.
     private void OnThemeClick(object sender, RoutedEventArgs e)
         => _ = SwitchThemeAsync(RootGrid.ActualTheme == ElementTheme.Dark ? ElementTheme.Light : ElementTheme.Dark);
+
+    private ElementTheme ResolveTheme(ElementTheme preference)
+        => preference == ElementTheme.Default ? SystemTheme() : preference;
+
+    /// <summary>
+    /// The system app theme, read from the system background colour. The app theme cannot be used: it is fixed at
+    /// launch, and to the saved theme when one was saved.
+    /// </summary>
+    private ElementTheme SystemTheme()
+    {
+        var background = _uiSettings.GetColorValue(Windows.UI.ViewManagement.UIColorType.Background);
+        return background.R + background.G + background.B < 384 ? ElementTheme.Dark : ElementTheme.Light;
+    }
+
+    private void OnSystemThemeChanged()
+    {
+        if (AppSettings.Current.ThemeValue == ElementTheme.Default && RootGrid.RequestedTheme != SystemTheme())
+        {
+            _ = SwitchThemeAsync(ElementTheme.Default);
+        }
+    }
 
     /// <summary>
     /// The button offers the other theme: the sun (浅色模式) while dark, the moon (深色模式) while light.
@@ -319,15 +353,26 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Switches the theme behind a snapshot of the current window, then fades the snapshot out so backgrounds and
-    /// text cross-fade instead of flipping; the new button icon turns in at the same time.
+    /// Saves <paramref name="preference"/> and switches to the theme it resolves to behind a snapshot of the current
+    /// window, then fades the snapshot out so backgrounds and text cross-fade instead of flipping; the new button icon
+    /// turns in at the same time.
     /// </summary>
-    private async Task SwitchThemeAsync(ElementTheme theme)
+    private async Task SwitchThemeAsync(ElementTheme preference)
     {
-        if (_themeSwitching)
+        if (AppSettings.Current.ThemeValue != preference)
+        {
+            AppSettings.Current.ThemeValue = preference;
+            AppSettings.Current.Save();
+            ThemePreferenceChanged?.Invoke();
+        }
+
+        var theme = ResolveTheme(preference);
+        // A switch already running picks up the new preference when it finishes.
+        if (_themeSwitching || RootGrid.RequestedTheme == theme)
         {
             return;
         }
+
         _themeSwitching = true;
         try
         {
@@ -346,8 +391,6 @@ public sealed partial class MainWindow : Window
             }
 
             RootGrid.RequestedTheme = theme;
-            AppSettings.Current.ThemeValue = theme;
-            AppSettings.Current.Save();
             UpdateThemeButton();
             AnimateThemeIcon();
 
@@ -374,6 +417,12 @@ public sealed partial class MainWindow : Window
             ThemeSnapshot.Visibility = Visibility.Collapsed;
             ThemeSnapshot.Source = null;
             _themeSwitching = false;
+        }
+
+        // The preference or the system theme may have changed again while the cross-fade ran.
+        if (RootGrid.RequestedTheme != ResolveTheme(AppSettings.Current.ThemeValue))
+        {
+            _ = SwitchThemeAsync(AppSettings.Current.ThemeValue);
         }
     }
 
