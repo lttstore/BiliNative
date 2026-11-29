@@ -204,6 +204,7 @@
             </Grid.ColumnDefinitions>
             <TextBlock
                 x:Name="TitleText"
+                controls:TitleExpander.IsEnabled="True"
                 controls:HandCursor.IsEnabled="True"
                 VerticalAlignment="Center"
                 FontSize="15"

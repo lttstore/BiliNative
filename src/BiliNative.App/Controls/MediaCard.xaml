@@ -99,6 +99,7 @@
         <StackPanel x:Name="Info" Grid.Row="1">
             <TextBlock
                 x:Name="TitleText"
+                controls:TitleExpander.IsEnabled="True"
                 Padding="0,0,24,0"
                 FontWeight="Medium"
                 LineHeight="22"

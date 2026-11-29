@@ -542,7 +542,7 @@ internal sealed class DynamicCardContent
                 Child = new TextBlock { Text = badge, FontSize = 12, LineHeight = 16, Foreground = B("BrandPinkBrush") },
             });
         }
-        info.Children.Add(new TextBlock
+        var titleText = new TextBlock
         {
             Text = title,
             FontSize = 14,
@@ -552,7 +552,9 @@ internal sealed class DynamicCardContent
             TextWrapping = TextWrapping.Wrap,
             TextTrimming = TextTrimming.CharacterEllipsis,
             Foreground = B("Text1Brush"),
-        });
+        };
+        TitleExpander.SetIsEnabled(titleText, true);
+        info.Children.Add(titleText);
         if (titleRow.Children.Count > 0)
         {
             info.Children.Insert(0, titleRow);

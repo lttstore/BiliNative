@@ -156,6 +156,7 @@
             <TextBlock
                 x:Name="TitleText"
                 Height="44"
+                controls:TitleExpander.IsEnabled="True"
                 Padding="0,0,20,0"
                 FontSize="15"
                 FontWeight="Medium"

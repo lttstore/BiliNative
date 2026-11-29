@@ -825,6 +825,7 @@
                                     <StackPanel Grid.Column="1">
                                         <TextBlock
                                             Height="40"
+                                            controls:TitleExpander.IsEnabled="True"
                                             FontSize="14"
                                             FontWeight="Medium"
                                             LineHeight="19"
