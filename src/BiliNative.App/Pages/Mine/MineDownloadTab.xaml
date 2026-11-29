@@ -67,7 +67,7 @@
     </UserControl.Resources>
 
     <StackPanel>
-        <!--  .md-header: top 11, 30 high, 40 side padding  -->
+        <!--  .md-header: top 11, 30 high, 40 side padding; the 34px option buttons overhang it by 2px each side  -->
         <Grid
             x:Name="HeaderRow"
             Height="30"
@@ -144,6 +144,8 @@
             <StackPanel
                 x:Name="CompletedOptions"
                 Grid.Column="1"
+                Margin="0,-2"
+                VerticalAlignment="Center"
                 Orientation="Horizontal"
                 Spacing="10">
                 <Button
@@ -179,6 +181,8 @@
             <StackPanel
                 x:Name="TaskOptions"
                 Grid.Column="1"
+                Margin="0,-2"
+                VerticalAlignment="Center"
                 Orientation="Horizontal"
                 Spacing="10"
                 Visibility="Collapsed">
