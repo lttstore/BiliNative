@@ -98,7 +98,7 @@
                 <TextBlock
                     Margin="24,6,0,0"
                     Style="{StaticResource NoteStyle}"
-                    Text="使用电池时自动切换为省电档位并关闭去色带和超分辨率，接通电源后恢复。" />
+                    Text="使用电池时自动切换为省电档位，关闭去色带并停用超分辨率，接通电源后恢复。" />
                 <TextBlock
                     x:Name="PowerSavingNote"
                     Margin="24,6,0,0"

@@ -46,10 +46,13 @@ internal sealed class PlaybackSettings
     public string HdrMode { get; set; } = HdrAuto;
 
     /// <summary>
-    /// 超分辨率: off, or NVIDIA RTX Video Super Resolution for a picture that is shown larger than it is. Off while
-    /// rendering saves power.
+    /// 超分辨率: off, or NVIDIA RTX Video Super Resolution on offer in the player, which then has a button for it.
+    /// Not on offer while rendering saves power.
     /// </summary>
     public string SuperResolution { get; set; } = SuperResolutionOff;
+
+    /// <summary>The player's super resolution button is on: the quality menu lists the resolutions to enlarge to.</summary>
+    public bool SuperResolutionMenu { get; set; }
 
     /// <summary>智能补帧 (experimental): doubles the frame rate of videos at 30 fps or less where the GPU supports it.</summary>
     public bool FrameInterpolation { get; set; }

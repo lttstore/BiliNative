@@ -132,6 +132,78 @@ public sealed partial class PlayerViewModel : ObservableObject
     [ObservableProperty]
     public partial int AutoQualityQn { get; set; }
 
+    /// <summary>
+    /// The player's super resolution button is on: the quality menu lists the resolutions to enlarge to. Kept in
+    /// the settings. Turning it off ends super resolution.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool IsSuperResolutionMenuOn { get; set; } = AppSettings.Current.Playback.SuperResolutionMenu;
+
+    partial void OnIsSuperResolutionMenuOnChanged(bool value)
+    {
+        AppSettings.Current.Playback.SuperResolutionMenu = value;
+        AppSettings.Current.Save();
+        if (!value && SuperResolutionChoice != 0)
+        {
+            SuperResolutionChoice = 0;
+            SuperResolutionTarget = 0;
+        }
+    }
+
+    /// <summary>
+    /// What was last chosen in the quality menu: a height to enlarge to, <see cref="Tuning.SuperResolutionLadder.NextTier"/>
+    /// for 自动（超分）, 0 for a quality as it is. Carried from video to video.
+    /// </summary>
+    public int SuperResolutionChoice { get; private set; }
+
+    /// <summary>
+    /// What <see cref="SuperResolutionChoice"/> comes to for the video being played, in the same terms: a video
+    /// may not offer the height that was chosen, or none at all.
+    /// </summary>
+    [ObservableProperty]
+    public partial int SuperResolutionTarget { get; set; }
+
+    /// <summary>
+    /// The best quality of the current video that can be played, when super resolution is offered for it; 0 when
+    /// it is not (4K and HDR videos, downloaded files).
+    /// </summary>
+    [ObservableProperty]
+    public partial int SuperResolutionSourceQn { get; set; }
+
+    /// <summary>The shorter side of the display the window is on, in pixels: no resolution above it is offered.</summary>
+    [ObservableProperty]
+    public partial int DisplayShortSide { get; set; } = int.MaxValue;
+
+    /// <summary>The picture stands still while the renderer changes for super resolution.</summary>
+    [ObservableProperty]
+    public partial bool IsSwitchingSuperResolution { get; set; }
+
+    /// <summary>A quality of the video as it is, or 0 for 自动.</summary>
+    public void SelectQuality(int qn)
+    {
+        SuperResolutionChoice = 0;
+        SuperResolutionTarget = 0;
+        QualityQn = qn;
+    }
+
+    /// <summary>
+    /// Super resolution to <paramref name="target"/>: a height, which plays the best quality there is, or
+    /// <see cref="Tuning.SuperResolutionLadder.NextTier"/>, which leaves the quality to the automatic mode.
+    /// </summary>
+    public void SelectSuperResolution(int target)
+    {
+        SuperResolutionChoice = target;
+        SuperResolutionTarget = target;
+        QualityQn = target > 0 ? SuperResolutionSourceQn : 0;
+    }
+
+    /// <summary>Ends super resolution where it does not work; the quality being played stays.</summary>
+    public void DropSuperResolution()
+    {
+        SuperResolutionChoice = 0;
+        SuperResolutionTarget = 0;
+    }
+
     /// <summary>What the automatic quality favours: 0 = frame rate first … 4 = resolution first. Kept in the settings.</summary>
     [ObservableProperty]
     public partial int AutoQualityPreference { get; set; } = AppSettings.Current.Playback.AutoQualityPreference;

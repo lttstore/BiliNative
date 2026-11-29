@@ -150,6 +150,11 @@ public sealed partial class PlayerWindow : Window
         _mpv = BiliNative.Player.MpvPlayer.Create(_surface.Handle, Tuning.PlaybackTuning.Options());
         _tuning = Tuning.PlaybackTuning.Attach(_mpv);
         _superResolution = new Tuning.SuperResolution(_mpv);
+        _superResolution.Switching += on => DispatcherQueue.TryEnqueue(() => viewModel.IsSwitchingSuperResolution = on);
+        _superResolution.Failed += failure => DispatcherQueue.TryEnqueue(() => OnSuperResolutionFailed(failure));
+        _pictureWatch = DispatcherQueue.CreateTimer();
+        _pictureWatch.Interval = TimeSpan.FromSeconds(1);
+        _pictureWatch.Tick += (_, _) => WatchPicture();
         _playback = new PlaybackController(viewModel, _mpv, App.Bili, App.Cdn, DispatcherQueue, _surface);
         _danmaku = new DanmakuController(viewModel, _mpv, App.Bili, DispatcherQueue, AppWindow, DanmakuHost, VideoHost);
         _subtitles = new Subtitles.SubtitleController(viewModel, SubtitleOverlay, Controls.SubtitleMenu, DispatcherQueue, App.Bili.Options.UserAgent);
@@ -175,6 +180,9 @@ public sealed partial class PlayerWindow : Window
     private readonly BiliNative.Player.MpvPlayer _mpv;
     private readonly IDisposable _tuning;
     private readonly Tuning.SuperResolution _superResolution;
+    private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _pictureWatch;
+    private bool _isShown;
+    private int _coveredChecks;
     private readonly PlaybackController _playback;
     private readonly DanmakuController _danmaku;
     private readonly Subtitles.SubtitleController _subtitles;
@@ -425,6 +433,10 @@ public sealed partial class PlayerWindow : Window
             {
                 UpdateMaximizeButton();
             }
+            if (args.DidPositionChange || args.DidSizeChange)
+            {
+                UpdateDisplayLimit();
+            }
         };
         Activated += (_, args) => Controls.SetWindowActive(args.WindowActivationState != WindowActivationState.Deactivated);
 
@@ -492,7 +504,9 @@ public sealed partial class PlayerWindow : Window
         {
             _presenter.Restore();
         }
-        _superResolution.IsOnScreen = true;
+        _isShown = true;
+        UpdateDisplayLimit();
+        SyncSuperResolution();
         AppWindow.Show();
         Activate();
         FocusRoot.Focus(FocusState.Programmatic);
@@ -517,9 +531,67 @@ public sealed partial class PlayerWindow : Window
         // A position sought while paused has not been reported yet.
         _progress.Report();
         ViewModel.OnWindowHidden();
-        _superResolution.IsOnScreen = false;
+        _isShown = false;
+        SyncSuperResolution();
         AppWindow.Hide();
         BringMainWindowToFront();
+    }
+
+    /// <summary>
+    /// Hands the target to the super resolution of the player. While there is one, the picture is watched: super
+    /// resolution rests while the window is hidden, minimized or covered, a game in front needs the adapter more.
+    /// </summary>
+    private void SyncSuperResolution()
+    {
+        _superResolution.Target = ViewModel.SuperResolutionTarget;
+        _coveredChecks = 0;
+        _superResolution.IsOnScreen = _isShown;
+        if (_isShown && ViewModel.SuperResolutionTarget != 0)
+        {
+            _pictureWatch.Start();
+        }
+        else
+        {
+            _pictureWatch.Stop();
+        }
+    }
+
+    /// <summary>A picture that has been out of sight for two looks in a row counts as covered; one in sight counts at once.</summary>
+    private void WatchPicture()
+    {
+        if (PlayerNativeMethods.IsOnScreen(_surface.Handle))
+        {
+            _coveredChecks = 0;
+            _superResolution.IsOnScreen = true;
+        }
+        else if (++_coveredChecks >= 2)
+        {
+            _superResolution.IsOnScreen = false;
+        }
+    }
+
+    /// <summary>No resolution above that of the display the window is on is offered or used.</summary>
+    private void UpdateDisplayLimit()
+    {
+        var bounds = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Nearest).OuterBounds;
+        var shortSide = Math.Min(bounds.Width, bounds.Height);
+        if (shortSide > 0)
+        {
+            ViewModel.DisplayShortSide = shortSide;
+            _superResolution.DisplayLimit = shortSide;
+        }
+    }
+
+    private void OnSuperResolutionFailed(Tuning.SuperResolutionFailure failure)
+    {
+        if (ViewModel.SuperResolutionTarget == 0)
+        {
+            return;
+        }
+        ViewModel.DropSuperResolution();
+        ViewModel.ShowToast(failure == Tuning.SuperResolutionFailure.Overloaded
+            ? "显卡跟不上播放，已关闭超分"
+            : "超分未能开启，请在 NVIDIA App 的「RTX 视频增强」中开启超分辨率");
     }
 
     /// <summary>Closes the window for real (application exit).</summary>
@@ -540,6 +612,9 @@ public sealed partial class PlayerWindow : Window
         {
             case nameof(PlayerViewModel.Title):
                 SyncTitle();
+                break;
+            case nameof(PlayerViewModel.SuperResolutionTarget):
+                SyncSuperResolution();
                 break;
             case nameof(PlayerViewModel.Request):
                 // The dialogs act on the video they were opened for.

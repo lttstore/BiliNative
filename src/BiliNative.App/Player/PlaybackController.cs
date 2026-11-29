@@ -768,6 +768,8 @@ internal sealed class PlaybackController : IDisposable
     {
         _current = (request.Bvid, request.Cid);
         _isLocal = true;
+        _vm.SuperResolutionSourceQn = 0;
+        _vm.SuperResolutionTarget = 0;
         _startTicks = Environment.TickCount64;
         _firstFrameLogged = false;
 
@@ -866,6 +868,7 @@ internal sealed class PlaybackController : IDisposable
             PlayUrlLoaded?.Invoke(cid, playUrl);
             AppLog.Write("playback", $"{bvid}/{cid} play url after {Environment.TickCount64 - _startTicks} ms");
             ApplyQualities(playUrl);
+            ResolveSuperResolution(playUrl, opening);
             await ResolveAutoQualityAsync(playUrl, cts.Token);
             if (cts.IsCancellationRequested)
             {
@@ -1178,6 +1181,63 @@ internal sealed class PlaybackController : IDisposable
 
     private static DashStream? PickAudio(PlayUrlInfo playUrl)
         => playUrl.Audios.OrderByDescending(a => a.Bandwidth).FirstOrDefault();
+
+    /// <summary>
+    /// Says whether the video is offered super resolution and, when it is being opened, what the choice made for
+    /// earlier videos comes to for it: a height it offers with its best quality, the tier above whatever the
+    /// automatic mode plays, or none, which hands the quality to the automatic mode.
+    /// </summary>
+    private void ResolveSuperResolution(PlayUrlInfo playUrl, bool opening)
+    {
+        var best = playUrl.Videos.Count > 0 ? playUrl.Videos.Max(v => v.Id) : 0;
+        var offered = Tuning.SuperResolutionLadder.IsEligible(best);
+        _vm.SuperResolutionSourceQn = offered ? best : 0;
+        if (!opening || _vm.SuperResolutionChoice is not (var choice and not 0))
+        {
+            return;
+        }
+        var target = !offered || !_vm.IsSuperResolutionMenuOn || Tuning.PlaybackTuning.SuperResolutionAdapter is null ? 0
+            : choice > 0 ? Tuning.SuperResolutionLadder.Nearest(choice, Tuning.SuperResolutionLadder.Height(best), _vm.DisplayShortSide)
+            : choice;
+        _vm.SuperResolutionTarget = target;
+        _vm.QualityQn = target > 0 ? best : 0;
+    }
+
+    /// <summary>
+    /// A stall while a quality is being enlarged to a chosen height: the next lighter resolution takes over, with
+    /// the height kept where that is still within reach of it, lowered where it is not, and the viewer is told.
+    /// False when there is nothing lighter.
+    /// </summary>
+    private bool TryStepDownSuperResolution(string reason)
+    {
+        if (_vm.SuperResolutionTarget <= 0 || _vm.QualityQn == 0 || _playUrl is not { } playUrl || _switch is not null)
+        {
+            return false;
+        }
+        var height = Tuning.SuperResolutionLadder.Height(_playingVideo?.Id ?? _vm.QualityQn);
+        var lighter = playUrl.Videos
+            .Select(v => (Qn: v.Id, Height: Tuning.SuperResolutionLadder.Height(v.Id)))
+            .Where(v => v.Height > 0 && v.Height < height)
+            .OrderByDescending(v => v.Height).ThenBy(v => v.Qn)
+            .FirstOrDefault();
+        if (lighter.Qn == 0)
+        {
+            return false;
+        }
+        var targets = Tuning.SuperResolutionLadder.Targets(lighter.Height, _vm.DisplayShortSide);
+        var target = targets.Where(t => t <= _vm.SuperResolutionTarget).DefaultIfEmpty(0).Max();
+        AppLog.Write("quality", FormattableString.Invariant(
+            $"super resolution {_vm.SuperResolutionTarget}P from {height}P -> {target}P from {lighter.Height}P: {reason}{FeedSuffix()}"));
+        _vm.SuperResolutionTarget = target;
+        _vm.QualityQn = lighter.Qn;
+        _vm.ShowToast(target > 0
+            ? $"网络较慢，已改为从 {lighter.Height}P 超分到 {target}P"
+            : $"网络较慢，已切换到 {lighter.Height}P 并关闭超分");
+        _bufferingSince = _bufferingSince > 0 ? Environment.TickCount64 : 0;
+        _samples.Clear();
+        _rebuffers.Clear();
+        return true;
+    }
 
     private void ApplyQualities(PlayUrlInfo playUrl)
     {
@@ -2223,7 +2283,7 @@ internal sealed class PlaybackController : IDisposable
             _rebuffers.Clear();
             return;
         }
-        if (slowFeed && TryStepDownOnStall(route, reason))
+        if (slowFeed && (TryStepDownSuperResolution(reason) || TryStepDownOnStall(route, reason)))
         {
             return;
         }

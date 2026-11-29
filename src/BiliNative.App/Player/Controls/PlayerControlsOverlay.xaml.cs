@@ -174,6 +174,8 @@ public sealed partial class PlayerControlsOverlay : UserControl
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
         viewModel.ToastRequested += text => ShowToast(text);
         viewModel.QualityNoticeRequested += ShowQualityNotice;
+        // Whether super resolution is on offer follows the settings and the power source.
+        Tuning.PlaybackTuning.Changed += SyncQuality;
         Bindings.Update();
         SyncAll();
     }
@@ -225,7 +227,15 @@ public sealed partial class PlayerControlsOverlay : UserControl
             case nameof(PlayerViewModel.QualityQn):
             case nameof(PlayerViewModel.AutoQualityQn):
             case nameof(PlayerViewModel.Detail):
+            case nameof(PlayerViewModel.IsSuperResolutionMenuOn):
+            case nameof(PlayerViewModel.SuperResolutionTarget):
+            case nameof(PlayerViewModel.SuperResolutionSourceQn):
+            case nameof(PlayerViewModel.DisplayShortSide):
                 SyncQuality();
+                break;
+            case nameof(PlayerViewModel.IsSwitchingSuperResolution):
+                SyncLoadingStatus();
+                SyncPausedIndicator();
                 break;
             case nameof(PlayerViewModel.IsDanmakuEnabled):
                 DanmakuSwitchIcon.Glyph = ViewModel!.IsDanmakuEnabled ? "PlayerDanmakuOn" : "PlayerDanmakuOff";
@@ -424,22 +434,59 @@ public sealed partial class PlayerControlsOverlay : UserControl
         var autoTarget = qualities.FirstOrDefault(q => q.Qn == vm.AutoQualityQn);
         var current = qualities.FirstOrDefault(q => q.Qn == vm.QualityQn);
 
+        // The resolutions to enlarge to come first, highest on top like the qualities under them.
+        var offered = Tuning.PlaybackTuning.SuperResolutionAdapter is not null;
+        var listed = offered && vm.IsSuperResolutionMenuOn && vm.SuperResolutionSourceQn != 0;
+        var target = offered && vm.IsSuperResolutionMenuOn ? vm.SuperResolutionTarget : 0;
+        if (listed)
+        {
+            var heights = Tuning.SuperResolutionLadder.Targets(Tuning.SuperResolutionLadder.Height(vm.SuperResolutionSourceQn), vm.DisplayShortSide);
+            foreach (var height in heights.Reverse())
+            {
+                QualityList.Children.Add(CreateQualityItem($"{height}P（超分）", false, target == height, () => vm.SelectSuperResolution(height)));
+            }
+        }
         foreach (var quality in qualities)
         {
-            QualityList.Children.Add(CreateQualityItem(quality.Description, quality.NeedVip, quality.Qn == vm.QualityQn, () =>
+            QualityList.Children.Add(CreateQualityItem(quality.Description, quality.NeedVip, target == 0 && quality.Qn == vm.QualityQn, () =>
             {
                 if (quality.NeedVip && !isVip)
                 {
                     return;
                 }
-                vm.QualityQn = quality.Qn;
+                vm.SelectQuality(quality.Qn);
             }));
         }
-        var autoLabel = vm.QualityQn == 0 && autoTarget is not null ? $"自动({autoTarget.Description})" : "自动";
-        QualityList.Children.Add(CreateQualityItem(autoLabel, false, vm.QualityQn == 0, () => vm.QualityQn = 0));
+        var automatic = vm.QualityQn == 0 && target == 0;
+        var autoLabel = automatic && autoTarget is not null ? $"自动({autoTarget.Description})" : "自动";
+        QualityList.Children.Add(CreateQualityItem(autoLabel, false, automatic, () => vm.SelectQuality(0)));
+        if (listed)
+        {
+            QualityList.Children.Add(CreateQualityItem(
+                "自动（超分）", false, target == Tuning.SuperResolutionLadder.NextTier, () => vm.SelectSuperResolution(Tuning.SuperResolutionLadder.NextTier)));
+        }
 
-        QualityButton.Content = current is null ? "自动" : current.Description.Split(' ')[0];
+        QualityButton.Content = target > 0 ? $"{target}P 超分"
+            : target == Tuning.SuperResolutionLadder.NextTier ? "自动超分"
+            : current is null ? "自动" : current.Description.Split(' ')[0];
         QualityHost.Visibility = !_miniLayout && qualities.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        SuperResolutionButton.Visibility = offered ? QualityHost.Visibility : Visibility.Collapsed;
+        if (vm.IsSuperResolutionMenuOn)
+        {
+            SuperResolutionButtonText.Foreground = (Brush)Resources["PlayerPrimaryBrush"];
+        }
+        else
+        {
+            SuperResolutionButtonText.ClearValue(TextBlock.ForegroundProperty);
+        }
+    }
+
+    private void OnSuperResolutionButtonClick(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel is { } vm)
+        {
+            vm.IsSuperResolutionMenuOn = !vm.IsSuperResolutionMenuOn;
+        }
     }
 
     private Button CreateQualityItem(string text, bool needVip, bool selected, Action select)
@@ -783,6 +830,7 @@ public sealed partial class PlayerControlsOverlay : UserControl
             InputBar.Visibility = full;
             DanmakuStyleHost.Visibility = full;
             QualityHost.Visibility = miniLayout || ViewModel?.Detail is not { Qualities.Count: > 0 } ? Visibility.Collapsed : Visibility.Visible;
+            SuperResolutionButton.Visibility = Tuning.PlaybackTuning.SuperResolutionAdapter is not null ? QualityHost.Visibility : Visibility.Collapsed;
             SpeedHost.Visibility = full;
             SubtitleHost.Visibility = full;
             SettingHost.Visibility = full;
@@ -1057,9 +1105,16 @@ public sealed partial class PlayerControlsOverlay : UserControl
     private void SyncLoadingStatus()
     {
         var vm = ViewModel!;
-        LoadingStatus.Opacity = vm.IsStalled ? 1 : 0;
-        LoadingRing.IsActive = vm.IsStalled;
-        if (vm.IsStalled)
+        // A change of renderer for super resolution holds the picture too, with nothing being downloaded.
+        var shown = vm.IsStalled || vm.IsSwitchingSuperResolution;
+        LoadingStatus.Opacity = shown ? 1 : 0;
+        LoadingRing.IsActive = shown;
+        LoadingText.Text = vm.IsSwitchingSuperResolution ? "正在切换超分" : "正在加载";
+        if (vm.IsSwitchingSuperResolution)
+        {
+            LoadingRate.Text = " ";
+        }
+        else if (vm.IsStalled)
         {
             // The line keeps its place while the rate is unknown, so the status does not change height.
             LoadingRate.Text = vm.DownloadRate < 0 ? " " : PlaybackStallIndicator.FormatRate(vm.DownloadRate);

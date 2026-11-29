@@ -566,6 +566,40 @@ internal static partial class PlayerNativeMethods
     private static partial bool IsWindowVisible(nint hwnd);
 
     /// <summary>True while the cursor is inside the window rectangle (client and non-client).</summary>
+    private const uint GA_ROOT = 2;
+
+    [LibraryImport("user32.dll")]
+    private static partial nint GetAncestor(nint hwnd, uint flags);
+
+    [LibraryImport("user32.dll")]
+    private static partial nint WindowFromPoint(POINT point);
+
+    [LibraryImport("user32.dll")]
+    private static partial uint GetWindowThreadProcessId(nint hwnd, out uint processId);
+
+    /// <summary>
+    /// Whether any of a window can be seen: its top-level window is not minimized, and at its centre or towards
+    /// one of its corners the window on top is one of this process.
+    /// </summary>
+    internal static bool IsOnScreen(nint hwnd)
+    {
+        if (IsIconic(GetAncestor(hwnd, GA_ROOT)) || !GetWindowRect(hwnd, out var r) || r.Right <= r.Left || r.Bottom <= r.Top)
+        {
+            return false;
+        }
+        GetWindowThreadProcessId(hwnd, out var own);
+        ReadOnlySpan<(double X, double Y)> spots = [(0.5, 0.5), (0.2, 0.2), (0.8, 0.2), (0.2, 0.8), (0.8, 0.8)];
+        foreach (var (x, y) in spots)
+        {
+            var top = WindowFromPoint(new POINT { X = r.Left + (int)((r.Right - r.Left) * x), Y = r.Top + (int)((r.Bottom - r.Top) * y) });
+            if (top != 0 && GetWindowThreadProcessId(top, out var owner) != 0 && owner == own)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
     internal static bool IsCursorOver(nint hwnd)
         => GetCursorPos(out var p)
            && GetWindowRect(hwnd, out var r)

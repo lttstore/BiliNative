@@ -4,29 +4,34 @@ using BiliNative.Player;
 
 namespace BiliNative.App.Player.Tuning;
 
+/// <summary>Why super resolution turned itself off.</summary>
+internal enum SuperResolutionFailure
+{
+    /// <summary>The driver did not turn it on.</summary>
+    Unavailable,
+
+    /// <summary>Playback fell behind with it.</summary>
+    Overloaded,
+}
+
 /// <summary>
-/// Runs super resolution in one player while its picture is on screen: the player renders on the adapter that
-/// provides it, and a filter in its video chain enlarges each frame to the size the picture is shown at, up to
-/// <see cref="MaximumScale"/>. The renderer's own scaler does what is left, and all of it when the picture is shown
-/// no larger than it is.
+/// Runs super resolution in one player while it is asked for and the picture is on screen: the player renders on
+/// the adapter that provides it, and a filter in its video chain enlarges each frame towards the
+/// <see cref="Target"/>, by no more than the picture is shown larger than it is. The renderer's own scaler does
+/// what is left.
 /// <para>
-/// Whatever changes the factor (another video or stream, the window's size, the settings, the power source) is
-/// followed after it has settled, on a worker thread: the state of the player is read from its playback loop.
+/// Whatever changes the factor (another video or stream, the window's size, the target, the settings, the power
+/// source) is followed after it has settled, on a worker thread: the state of the player is read from its playback
+/// loop, and changing the adapter holds the picture for a second or two.
 /// </para>
 /// <para>
 /// An adapter that is held back, as most are on battery, may not keep up: playback that falls behind with the
-/// filter in the chain goes back to the default adapter and stays there for a while.
+/// filter in the chain goes back to the default adapter, and <see cref="Failed"/> says so.
 /// </para>
 /// </summary>
 internal sealed class SuperResolution : IDisposable
 {
     private const string FilterLabel = "superres";
-
-    /// <summary>The driver adds no detail beyond this factor.</summary>
-    private const double MaximumScale = 2;
-
-    /// <summary>A picture shown less than this much larger than it is gains nothing.</summary>
-    private const double MinimumScale = 1.05;
 
     /// <summary>
     /// The filter in the chain is kept while the factor is within this share of its own: replacing it holds the
@@ -55,11 +60,8 @@ internal sealed class SuperResolution : IDisposable
     /// <summary>Playback is not judged this long after a change: a new renderer or filter takes a moment to get going.</summary>
     private static readonly TimeSpan CheckGrace = TimeSpan.FromSeconds(3);
 
-    /// <summary>
-    /// An adapter that did not keep up is not tried again this long, unless the settings or the power source
-    /// change.
-    /// </summary>
-    private static readonly TimeSpan OverloadRest = TimeSpan.FromMinutes(10);
+    /// <summary>The first frames of a new renderer come this long after it is there.</summary>
+    private static readonly TimeSpan FirstFrameTime = TimeSpan.FromMilliseconds(600);
 
     private readonly MpvPlayer _player;
     private readonly Timer _timer;
@@ -71,17 +73,17 @@ internal sealed class SuperResolution : IDisposable
     // UI thread.
     private bool _onScreen;
 
+    private volatile int _target;
+    private volatile int _displayLimit = int.MaxValue;
+
     /// <summary>The adapter to render on, null for the default one without super resolution.</summary>
     private volatile string? _wantedAdapter;
 
-    /// <summary>The driver could not turn super resolution on; it stays off until it is asked for anew.</summary>
-    private volatile bool _unsupported;
+    /// <summary>Super resolution has failed; it stays off until it is asked for anew.</summary>
+    private volatile bool _failed;
 
     /// <summary>The filter in the chain has failed since the last update.</summary>
     private volatile bool _filterFailed;
-
-    /// <summary>When the adapter last failed to keep up, as <see cref="Environment.TickCount64"/>; 0 for never.</summary>
-    private long _overloadedAt;
 
     // Under _gate.
     private string? _adapter;
@@ -105,12 +107,54 @@ internal sealed class SuperResolution : IDisposable
         player.VideoReconfigured += OnPictureChanged;
         player.WindowResized += OnWindowResized;
         player.LogMessage += OnLog;
-        PlaybackTuning.Changed += OnTuningChanged;
+        PlaybackTuning.Changed += Follow;
+    }
+
+    /// <summary>
+    /// Raised on a worker thread around a change of adapter, which holds the picture: true before it, false once
+    /// the picture moves again.
+    /// </summary>
+    public event Action<bool>? Switching;
+
+    /// <summary>Raised on a worker thread when super resolution has turned itself off.</summary>
+    public event Action<SuperResolutionFailure>? Failed;
+
+    /// <summary>
+    /// The height to enlarge the picture to, <see cref="SuperResolutionLadder.NextTier"/> for the tier above the
+    /// picture's own, 0 for no super resolution. Set on the UI thread.
+    /// </summary>
+    public int Target
+    {
+        get => _target;
+        set
+        {
+            if (_target != value)
+            {
+                _target = value;
+                _failed = false;
+                Follow();
+                Schedule(PromptTime);
+            }
+        }
+    }
+
+    /// <summary>The shorter side of the display the picture is on, in pixels: no tier above it is used. Set on the UI thread.</summary>
+    public int DisplayLimit
+    {
+        get => _displayLimit;
+        set
+        {
+            if (_displayLimit != value)
+            {
+                _displayLimit = value;
+                Schedule(PromptTime);
+            }
+        }
     }
 
     /// <summary>
     /// Whether the picture of the player is on screen. Super resolution runs, and its adapter is in use, only
-    /// while it is: a player that is kept while its window is hidden leaves the adapter free to go to sleep.
+    /// while it is: a player whose window is hidden or covered leaves the adapter to others, or to go to sleep.
     /// Set on the UI thread.
     /// </summary>
     public bool IsOnScreen
@@ -121,14 +165,14 @@ internal sealed class SuperResolution : IDisposable
             if (_onScreen != value)
             {
                 _onScreen = value;
-                Follow(asked: false);
+                Follow();
             }
         }
     }
 
     public void Dispose()
     {
-        PlaybackTuning.Changed -= OnTuningChanged;
+        PlaybackTuning.Changed -= Follow;
         _player.VideoReconfigured -= OnPictureChanged;
         _player.WindowResized -= OnWindowResized;
         _player.LogMessage -= OnLog;
@@ -140,22 +184,12 @@ internal sealed class SuperResolution : IDisposable
         _checkTimer.Dispose();
     }
 
-    private void OnTuningChanged() => Follow(asked: true);
-
-    /// <summary>Takes up what the settings and the power source ask for now. UI thread.</summary>
-    /// <param name="asked">
-    /// The settings or the power source changed, which is a reason to try an adapter again that did not keep up.
-    /// </param>
-    private void Follow(bool asked)
+    /// <summary>Takes up what the target, the settings and the power source ask for now. UI thread.</summary>
+    private void Follow()
     {
-        var adapter = _onScreen ? PlaybackTuning.SuperResolutionAdapter : null;
+        var adapter = _onScreen && _target != 0 ? PlaybackTuning.SuperResolutionAdapter : null;
         if (adapter != _wantedAdapter)
         {
-            _unsupported = false;
-            if (asked)
-            {
-                Interlocked.Exchange(ref _overloadedAt, 0);
-            }
             _wantedAdapter = adapter;
             Schedule(PromptTime);
         }
@@ -170,9 +204,13 @@ internal sealed class SuperResolution : IDisposable
     {
         if (prefix == "d3d11vpp" && text.StartsWith("Failed to enable", StringComparison.Ordinal))
         {
-            _unsupported = true;
-            AppLog.Write("playback", $"super resolution is not available: {text}");
-            Schedule(PromptTime);
+            if (!_failed)
+            {
+                _failed = true;
+                AppLog.Write("playback", $"super resolution is not available: {text}");
+                Schedule(PromptTime);
+                Failed?.Invoke(SuperResolutionFailure.Unavailable);
+            }
         }
         else if (prefix == "vf" && text.Contains($"filter {FilterLabel} ", StringComparison.Ordinal))
         {
@@ -230,9 +268,7 @@ internal sealed class SuperResolution : IDisposable
 
     private void Apply()
     {
-        var resting = Interlocked.Read(ref _overloadedAt) is var overloadedAt && overloadedAt != 0 &&
-            Environment.TickCount64 - overloadedAt < OverloadRest.TotalMilliseconds;
-        var adapter = _unsupported || resting ? null : _wantedAdapter;
+        var adapter = _failed ? null : _wantedAdapter;
         if (adapter != _adapter)
         {
             if (adapter is null)
@@ -240,8 +276,24 @@ internal sealed class SuperResolution : IDisposable
                 // The filter belongs to the adapter that is left: it goes first.
                 RemoveFilter();
             }
-            // Replaces the renderer; the commands that follow wait for it.
-            _player.CommandAsync("set", "d3d11-adapter", adapter ?? string.Empty);
+            // The renderer is replaced before the call returns; a picture that is playing stands still meanwhile.
+            var playing = Measure() is not null;
+            if (playing)
+            {
+                Switching?.Invoke(true);
+            }
+            try
+            {
+                _player.SetProperty("d3d11-adapter", adapter ?? string.Empty);
+            }
+            finally
+            {
+                if (playing)
+                {
+                    Thread.Sleep(FirstFrameTime);
+                    Switching?.Invoke(false);
+                }
+            }
             _adapter = adapter;
             _rejected = default;
             AppLog.Write("playback", adapter is null ? "super resolution off, rendering on the default adapter" : $"super resolution on, rendering on {adapter}");
@@ -266,9 +318,10 @@ internal sealed class SuperResolution : IDisposable
             // Nothing is shown; what is in the chain suits the next picture as well as anything.
             return;
         }
-        var scale = Math.Min(MaximumScale, Math.Max(picture.ShownWidth / picture.Width, picture.ShownHeight / picture.Height));
+        var shown = Math.Max(picture.ShownWidth / picture.Width, picture.ShownHeight / picture.Height);
+        var scale = Math.Min(SuperResolutionLadder.Scale(_target, picture.Width, picture.Height, _displayLimit), shown);
         var source = (picture.Width, picture.Height);
-        if (scale < MinimumScale || source == _rejected)
+        if (scale < SuperResolutionLadder.MinimumScale || source == _rejected)
         {
             RemoveFilter();
             return;
@@ -382,11 +435,12 @@ internal sealed class SuperResolution : IDisposable
                 {
                     return;
                 }
-                Interlocked.Exchange(ref _overloadedAt, now);
+                _failed = true;
                 AppLog.Write("playback", FormattableString.Invariant(
                     $"super resolution given up, {_adapter} does not keep up: {advanced:0.00}s played in {expected:0.00}s, picture {late:0.00}s late"));
                 Apply();
                 Watch();
+                Failed?.Invoke(SuperResolutionFailure.Overloaded);
             }
             catch (ObjectDisposedException)
             {
