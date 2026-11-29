@@ -229,7 +229,7 @@ public sealed partial class PlayerControlsOverlay : UserControl
             case nameof(PlayerViewModel.Detail):
             case nameof(PlayerViewModel.IsSuperResolutionMenuOn):
             case nameof(PlayerViewModel.SuperResolutionTarget):
-            case nameof(PlayerViewModel.SuperResolutionSourceQn):
+            case nameof(PlayerViewModel.SuperResolutionSourceHeight):
             case nameof(PlayerViewModel.DisplayShortSide):
                 SyncQuality();
                 break;
@@ -436,11 +436,11 @@ public sealed partial class PlayerControlsOverlay : UserControl
 
         // The resolutions to enlarge to come first, highest on top like the qualities under them.
         var offered = Tuning.PlaybackTuning.SuperResolutionAdapter is not null;
-        var listed = offered && vm.IsSuperResolutionMenuOn && vm.SuperResolutionSourceQn != 0;
+        var listed = offered && vm.IsSuperResolutionMenuOn && vm.SuperResolutionSourceHeight != 0;
         var target = offered && vm.IsSuperResolutionMenuOn ? vm.SuperResolutionTarget : 0;
         if (listed)
         {
-            var heights = Tuning.SuperResolutionLadder.Targets(Tuning.SuperResolutionLadder.Height(vm.SuperResolutionSourceQn), vm.DisplayShortSide);
+            var heights = Tuning.SuperResolutionLadder.Targets(vm.SuperResolutionSourceHeight, vm.DisplayShortSide);
             foreach (var height in heights.Reverse())
             {
                 QualityList.Children.Add(CreateQualityItem($"{height}P（超分）", false, target == height, () => vm.SelectSuperResolution(height)));

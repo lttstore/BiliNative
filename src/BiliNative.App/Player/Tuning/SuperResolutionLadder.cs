@@ -31,6 +31,29 @@ internal static class SuperResolutionLadder
     };
 
     /// <summary>
+    /// The height a picture of <paramref name="width"/>×<paramref name="height"/> would be named after, for a file
+    /// that comes without a quality: the lowest whose 16:9 frame, upright for an upright picture, holds it. 0 for
+    /// a picture that is too large to be offered super resolution.
+    /// </summary>
+    public static int Height(int width, int height)
+    {
+        var (longSide, shortSide) = width >= height ? (width, height) : (height, width);
+        if (shortSide <= 0)
+        {
+            return 0;
+        }
+        foreach (var named in (ReadOnlySpan<int>)[360, 480, 720, 1080, 1440])
+        {
+            // Encoders round the sides up to whole blocks.
+            if (shortSide <= named + 8 && longSide <= named * 16 / 9 + 16)
+            {
+                return named;
+            }
+        }
+        return 0;
+    }
+
+    /// <summary>
     /// Whether a video whose best playable quality is <paramref name="qn"/> is offered super resolution: not one
     /// that is 4K or more already, nor an HDR one, which the driver does not take.
     /// </summary>

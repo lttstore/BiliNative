@@ -345,6 +345,10 @@ internal sealed class PlaybackController : IDisposable
             {
                 _firstFrameLogged = true;
                 AppLog.Write("playback", $"{current.Bvid}/{current.Cid} first frame after {Environment.TickCount64 - _startTicks} ms");
+                if (_isLocal)
+                {
+                    ResolveLocalSuperResolution();
+                }
                 if (_resumeNotice is { } resumed)
                 {
                     _resumeNotice = null;
@@ -788,7 +792,9 @@ internal sealed class PlaybackController : IDisposable
     {
         _current = (request.Bvid, request.Cid);
         _isLocal = true;
+        // What the file offers is known from its first frame.
         _vm.SuperResolutionSourceQn = 0;
+        _vm.SuperResolutionSourceHeight = 0;
         _vm.SuperResolutionTarget = 0;
         _startTicks = Environment.TickCount64;
         _firstFrameLogged = false;
@@ -1212,15 +1218,57 @@ internal sealed class PlaybackController : IDisposable
         var best = playUrl.Videos.Count > 0 ? playUrl.Videos.Max(v => v.Id) : 0;
         var offered = Tuning.SuperResolutionLadder.IsEligible(best);
         _vm.SuperResolutionSourceQn = offered ? best : 0;
-        if (!opening || _vm.SuperResolutionChoice is not (var choice and not 0))
+        _vm.SuperResolutionSourceHeight = offered ? Tuning.SuperResolutionLadder.Height(best) : 0;
+        if (!opening || _vm.SuperResolutionChoice == 0)
         {
             return;
         }
-        var target = !offered || !_vm.IsSuperResolutionMenuOn || Tuning.PlaybackTuning.SuperResolutionAdapter is null ? 0
-            : choice > 0 ? Tuning.SuperResolutionLadder.Nearest(choice, Tuning.SuperResolutionLadder.Height(best), _vm.DisplayShortSide)
-            : choice;
+        var target = CarriedSuperResolution(_vm.SuperResolutionSourceHeight);
         _vm.SuperResolutionTarget = target;
         _vm.QualityQn = target > 0 ? best : 0;
+    }
+
+    /// <summary>
+    /// What the choice made for earlier videos comes to for a picture named after <paramref name="height"/>, 0 for
+    /// one that is not offered super resolution.
+    /// </summary>
+    private int CarriedSuperResolution(int height) =>
+        height == 0 || !_vm.IsSuperResolutionMenuOn || Tuning.PlaybackTuning.SuperResolutionAdapter is null ? 0
+        : _vm.SuperResolutionChoice is > 0 and var chosen ? Tuning.SuperResolutionLadder.Nearest(chosen, height, _vm.DisplayShortSide)
+        : _vm.SuperResolutionChoice;
+
+    /// <summary>
+    /// A downloaded file comes without a list of qualities: its first frame says how large its picture is, and
+    /// with that whether super resolution is offered for it (not for one of 4K, nor for an HDR one) and what the
+    /// choice made for earlier videos comes to.
+    /// </summary>
+    private void ResolveLocalSuperResolution()
+    {
+        var request = _vm.Request;
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                var width = (int)(_mpv.GetPropertyDouble("video-params/w") ?? 0);
+                var height = (int)(_mpv.GetPropertyDouble("video-params/h") ?? 0);
+                var named = _mpv.GetPropertyString("video-params/gamma") is "pq" or "hlg" ? 0 : Tuning.SuperResolutionLadder.Height(width, height);
+                Post(() =>
+                {
+                    if (!_isLocal || !ReferenceEquals(_vm.Request, request))
+                    {
+                        return;
+                    }
+                    _vm.SuperResolutionSourceHeight = named;
+                    if (_vm.SuperResolutionChoice != 0)
+                    {
+                        _vm.SuperResolutionTarget = CarriedSuperResolution(named);
+                    }
+                });
+            }
+            catch (ObjectDisposedException)
+            {
+            }
+        });
     }
 
     /// <summary>

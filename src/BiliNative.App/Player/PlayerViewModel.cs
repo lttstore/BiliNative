@@ -165,10 +165,17 @@ public sealed partial class PlayerViewModel : ObservableObject
 
     /// <summary>
     /// The best quality of the current video that can be played, when super resolution is offered for it; 0 when
-    /// it is not (4K and HDR videos, downloaded files).
+    /// it is not (4K and HDR videos) and for a downloaded file, which has the one quality it was saved in.
     /// </summary>
     [ObservableProperty]
     public partial int SuperResolutionSourceQn { get; set; }
+
+    /// <summary>
+    /// The height the picture to enlarge is named after: that of <see cref="SuperResolutionSourceQn"/>, or of a
+    /// downloaded file once its first frame is there; 0 while super resolution is not offered.
+    /// </summary>
+    [ObservableProperty]
+    public partial int SuperResolutionSourceHeight { get; set; }
 
     /// <summary>The shorter side of the display the window is on, in pixels: no resolution above it is offered.</summary>
     [ObservableProperty]
