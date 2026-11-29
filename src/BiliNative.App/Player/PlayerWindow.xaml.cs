@@ -155,6 +155,10 @@ public sealed partial class PlayerWindow : Window
         _pictureWatch = DispatcherQueue.CreateTimer();
         _pictureWatch.Interval = TimeSpan.FromSeconds(1);
         _pictureWatch.Tick += (_, _) => WatchPicture();
+        _rateMeter = new PlaybackRateMeter(_mpv);
+        VideoInfo.Attach(_mpv, _rateMeter);
+        VideoInfo.CloseRequested += () => SetVideoInfoWanted(false);
+        VideoArea.AddHandler(UIElement.RightTappedEvent, new RightTappedEventHandler(OnVideoAreaRightTapped), true);
         _playback = new PlaybackController(viewModel, _mpv, App.Bili, App.Cdn, DispatcherQueue, _surface);
         _danmaku = new DanmakuController(viewModel, _mpv, App.Bili, DispatcherQueue, AppWindow, DanmakuHost, VideoHost);
         _subtitles = new Subtitles.SubtitleController(viewModel, SubtitleOverlay, Controls.SubtitleMenu, DispatcherQueue, App.Bili.Options.UserAgent);
@@ -169,6 +173,8 @@ public sealed partial class PlayerWindow : Window
             ReleaseWindowedImage();
             _subtitles.Dispose();
             _playback.Dispose();
+            VideoInfo.IsShown = false;
+            _rateMeter.Dispose();
             _superResolution.Dispose();
             _tuning.Dispose();
             _mpv.Dispose();
@@ -181,8 +187,10 @@ public sealed partial class PlayerWindow : Window
     private readonly IDisposable _tuning;
     private readonly Tuning.SuperResolution _superResolution;
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _pictureWatch;
+    private readonly PlaybackRateMeter _rateMeter;
     private bool _isShown;
     private int _coveredChecks;
+    private bool _videoInfoWanted;
     private readonly PlaybackController _playback;
     private readonly DanmakuController _danmaku;
     private readonly Subtitles.SubtitleController _subtitles;
@@ -507,6 +515,7 @@ public sealed partial class PlayerWindow : Window
         _isShown = true;
         UpdateDisplayLimit();
         SyncSuperResolution();
+        SyncVideoInfo();
         AppWindow.Show();
         Activate();
         FocusRoot.Focus(FocusState.Programmatic);
@@ -533,6 +542,7 @@ public sealed partial class PlayerWindow : Window
         ViewModel.OnWindowHidden();
         _isShown = false;
         SyncSuperResolution();
+        SyncVideoInfo();
         AppWindow.Hide();
         BringMainWindowToFront();
     }
@@ -544,6 +554,7 @@ public sealed partial class PlayerWindow : Window
     private void SyncSuperResolution()
     {
         _superResolution.Target = ViewModel.SuperResolutionTarget;
+        VideoInfo.IsSuperResolutionAsked = ViewModel.SuperResolutionTarget != 0;
         _coveredChecks = 0;
         _superResolution.IsOnScreen = _isShown;
         if (_isShown && ViewModel.SuperResolutionTarget != 0)
@@ -579,7 +590,41 @@ public sealed partial class PlayerWindow : Window
         {
             ViewModel.DisplayShortSide = shortSide;
             _superResolution.DisplayLimit = shortSide;
+            VideoInfo.DisplaySize = new SizeInt32(bounds.Width, bounds.Height);
         }
+    }
+
+    /// <summary>
+    /// 视频信息 is shown while it is asked for, the window is open and the picture has room for it: the mini
+    /// layout has not.
+    /// </summary>
+    private void SyncVideoInfo() => VideoInfo.IsShown = _videoInfoWanted && _isShown && !_miniLayout;
+
+    private void SetVideoInfoWanted(bool wanted)
+    {
+        _videoInfoWanted = wanted;
+        SyncVideoInfo();
+    }
+
+    private void OnVideoAreaRightTapped(object sender, RightTappedRoutedEventArgs e)
+    {
+        if (_miniLayout || IsDialogOpen || ViewModel.SpaceMid != 0 || ViewModel.Request is null)
+        {
+            return;
+        }
+        VideoInfoMenuCheck.Opacity = _videoInfoWanted ? 1 : 0;
+        VideoMenu.ShowAt(VideoArea, new FlyoutShowOptions
+        {
+            Position = e.GetPosition(VideoArea),
+            Placement = FlyoutPlacementMode.BottomEdgeAlignedLeft,
+        });
+        e.Handled = true;
+    }
+
+    private void OnVideoInfoMenuClick(object sender, RoutedEventArgs e)
+    {
+        VideoMenu.Hide();
+        SetVideoInfoWanted(!_videoInfoWanted);
     }
 
     private void OnSuperResolutionFailed(Tuning.SuperResolutionFailure failure)
@@ -763,6 +808,7 @@ public sealed partial class PlayerWindow : Window
         }
 
         Controls.ApplyLayout(_miniLayout, VideoArea.ActualWidth);
+        SyncVideoInfo();
         UpdatePanelToggle();
         UpdateDragRegions();
     }
@@ -2247,6 +2293,12 @@ public sealed partial class PlayerWindow : Window
                 break;
             case VirtualKey.F when !repeat:
                 ToggleFullScreen();
+                break;
+            case VirtualKey.Tab when !shift:
+                if (!repeat && !_miniLayout)
+                {
+                    SetVideoInfoWanted(!_videoInfoWanted);
+                }
                 break;
             case VirtualKey.Escape:
                 if (!Controls.ClosePinnedPopup() && vm.IsFullScreen)

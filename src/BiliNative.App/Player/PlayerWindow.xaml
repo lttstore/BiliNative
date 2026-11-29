@@ -257,6 +257,36 @@
                     Background="Black"
                     PointerEntered="OnVideoPointerEntered"
                     PointerExited="OnVideoPointerExited">
+                    <!--  The menu of a right click on the picture  -->
+                    <FlyoutBase.AttachedFlyout>
+                        <Flyout x:Name="VideoMenu" FlyoutPresenterStyle="{StaticResource FloatMenuPresenterStyle}">
+                            <Button
+                                Width="176"
+                                Padding="10,8,16,8"
+                                Click="OnVideoInfoMenuClick"
+                                Style="{StaticResource PlayerFloatMenuItemStyle}">
+                                <Grid>
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <FontIcon
+                                            x:Name="VideoInfoMenuCheck"
+                                            Width="10"
+                                            VerticalAlignment="Center"
+                                            FontSize="10"
+                                            Foreground="{ThemeResource BrandPinkBrush}"
+                                            Glyph="&#xE73E;"
+                                            Opacity="0" />
+                                        <TextBlock Text="视频信息" />
+                                    </StackPanel>
+                                    <TextBlock
+                                        HorizontalAlignment="Right"
+                                        VerticalAlignment="Center"
+                                        FontSize="12"
+                                        Foreground="{ThemeResource Text3Brush}"
+                                        Text="Tab" />
+                                </Grid>
+                            </Button>
+                        </Flyout>
+                    </FlyoutBase.AttachedFlyout>
                     <!--  Video host: the playback surface is attached here; nothing above it but the overlay.  -->
                     <Grid x:Name="VideoHost" Background="Black">
                         <Image
@@ -269,6 +299,14 @@
                     <subtitles:SubtitleLayer x:Name="SubtitleOverlay" />
 
                     <player:PlayerControlsOverlay x:Name="Controls" />
+
+                    <!--  视频信息: over the controls, so that its close button takes the pointer  -->
+                    <player:VideoInfoPanel
+                        x:Name="VideoInfo"
+                        Margin="12"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Top"
+                        Visibility="Collapsed" />
 
                     <!--  Mini layout drag strip (app_video dragbar): 55 high, fades in while the pointer is over the window  -->
                     <Grid
