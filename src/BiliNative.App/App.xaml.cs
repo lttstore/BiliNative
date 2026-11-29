@@ -23,7 +23,9 @@ public partial class App : Application
     public static string IconPath { get; } = Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico");
 
     /// <summary>Shared API client (one HttpClient, cookie jar and device identity for the whole app).</summary>
-    public static BiliNative.Network.BiliClient Bili { get; } = new(identityStore: new BiliNative.Network.Session.JsonFileDeviceIdentityStore());
+    public static BiliNative.Network.BiliClient Bili { get; } = new(
+        new BiliNative.Network.BiliClientOptions { Log = static message => AppLog.Write("network", message) },
+        new BiliNative.Network.Session.JsonFileDeviceIdentityStore());
 
     /// <summary>CDN node selection shared by every playback (results persist in %LOCALAPPDATA%\BiliNative\cdn.json).</summary>
     public static BiliNative.Network.Cdn.CdnOptimizer Cdn { get; } = new(

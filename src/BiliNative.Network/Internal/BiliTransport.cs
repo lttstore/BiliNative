@@ -47,9 +47,19 @@ internal sealed class BiliTransport
             await _session.EnsureReadyAsync(cancellationToken).ConfigureAwait(false);
             try
             {
-                return await send(BuildUrl(request)).ConfigureAwait(false);
+                var result = await send(BuildUrl(request)).ConfigureAwait(false);
+                if (attempt > 0)
+                {
+                    _session.Log($"{BiliHttp.GetEndpoint(request.Url)} passed on the retry");
+                }
+                return result;
             }
-            catch (BiliApiException ex) when (ex.IsRiskControl && attempt == 0)
+            catch (BiliApiException ex) when (ex.IsRiskControl && attempt > 0)
+            {
+                _session.Log($"{ex.Endpoint} answered {ex.Code} again on the retry; giving up");
+                throw;
+            }
+            catch (BiliApiException ex) when (ex.IsRiskControl)
             {
                 var delay = GetBackoff(ex);
                 _session.Log($"{ex.Endpoint} answered {ex.Code}; re-bootstrapping, retrying once in {delay.TotalMilliseconds:0} ms");
