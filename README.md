@@ -4,7 +4,7 @@ BiliNative 是一个用 WinUI 3 和 .NET 编写的哔哩哔哩 Windows 原生客
 
 本项目是非官方的第三方客户端，与哔哩哔哩（上海宽娱数码科技有限公司）没有任何关联，也未获其认可。
 
-![首页](docs/screenshots/home.jpg)
+![首页](assets/screenshots/home.jpg)
 
 ## 界面一览
 
@@ -12,35 +12,35 @@ BiliNative 是一个用 WinUI 3 和 .NET 编写的哔哩哔哩 Windows 原生客
 
 推荐、热门、直播、追番和影视分栏浏览，卡片显示播放量、弹幕数、时长和 UP 主。支持浅色与深色主题，左下角一键切换。
 
-![深色主题的首页](docs/screenshots/home-dark.jpg)
+![深色主题的首页](assets/screenshots/home-dark.jpg)
 
 ### 精选
 
 精选是一条连续播放的竖向视频流，打开即播，用右侧箭头或滚轮切到上一个、下一个视频，可以直接关注 UP 主、点赞。
 
-![精选](docs/screenshots/selected.jpg)
+![精选](assets/screenshots/selected.jpg)
 
 ### 播放
 
 视频在独立的播放窗口中打开：左侧是播放器，右侧是简介、评论和相关推荐。播放器支持弹幕显示与发送、自动画质、倍速、字幕和全屏，窗口可以置顶或缩成小窗。
 
-![播放页](docs/screenshots/player.jpg)
+![播放页](assets/screenshots/player.jpg)
 
 ### 个人空间
 
 在播放页点击 UP 主即可进入其个人空间，查看资料、投稿和动态，投稿可按最新发布、最多播放或最多收藏排序。
 
-![个人空间](docs/screenshots/space.jpg)
+![个人空间](assets/screenshots/space.jpg)
 
 ### 设置
 
 基础设置里可以选择 CDN 节点：默认按实测速度自动优选并在卡顿时切换，也可以指定节点或沿用官方分配；离线缓存的目录和音频格式也在这里设置。
 
-![基础设置](docs/screenshots/settings.png)
+![基础设置](assets/screenshots/settings.png)
 
 「字幕与翻译」可以接入你自己的语音识别服务（如 Gemini），为没有字幕的视频自动生成字幕，并可选翻译成双语显示。
 
-![字幕与翻译设置](docs/screenshots/settings-subtitles.png)
+![字幕与翻译设置](assets/screenshots/settings-subtitles.png)
 
 ## 安装
 

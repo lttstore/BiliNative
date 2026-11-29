@@ -10,8 +10,8 @@ TestResults/
 # Native playback library (fetched by tools/fetch-libmpv.ps1)
 lib/libmpv/
 
-# Local reference captures of the official client (contain account data)
-docs/ui-spec/screenshots/
+# Local design notes, specs and reference captures (the captures contain account data)
+docs/
 
 # Agent worktrees
 .claude/
