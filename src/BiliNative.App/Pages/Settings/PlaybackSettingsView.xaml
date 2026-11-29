@@ -79,6 +79,17 @@
                     Text="减少暗场、天空等渐变里一圈圈的色带，B 站视频压缩较重时效果明显。" />
 
                 <CheckBox
+                    x:Name="SuperResolutionToggle"
+                    Margin="0,16,0,0"
+                    Click="OnSuperResolutionToggleClick"
+                    Content="RTX 视频超分辨率"
+                    Style="{StaticResource BiliCheckBoxStyle}" />
+                <TextBlock
+                    x:Name="SuperResolutionNote"
+                    Margin="24,6,0,0"
+                    Style="{StaticResource NoteStyle}" />
+
+                <CheckBox
                     x:Name="PowerSaveToggle"
                     Margin="0,16,0,0"
                     Click="OnPowerSaveToggleClick"
@@ -87,7 +98,7 @@
                 <TextBlock
                     Margin="24,6,0,0"
                     Style="{StaticResource NoteStyle}"
-                    Text="使用电池时自动切换为省电档位并关闭去色带，接通电源后恢复。" />
+                    Text="使用电池时自动切换为省电档位并关闭去色带和超分辨率，接通电源后恢复。" />
                 <TextBlock
                     x:Name="PowerSavingNote"
                     Margin="24,6,0,0"

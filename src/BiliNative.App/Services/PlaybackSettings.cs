@@ -12,6 +12,9 @@ internal sealed class PlaybackSettings
     public const string HdrAuto = "auto";
     public const string HdrToSdr = "sdr";
 
+    public const string SuperResolutionOff = "off";
+    public const string SuperResolutionRtx = "rtx";
+
     public const string DecoderAuto = "auto";
     public const string DecoderSoftware = "software";
 
@@ -42,6 +45,12 @@ internal sealed class PlaybackSettings
     /// <summary>HDR 显示方式: HDR output when the display is in HDR mode, or always mapped to SDR.</summary>
     public string HdrMode { get; set; } = HdrAuto;
 
+    /// <summary>
+    /// 超分辨率: off, or NVIDIA RTX Video Super Resolution for a picture that is shown larger than it is. Off while
+    /// rendering saves power.
+    /// </summary>
+    public string SuperResolution { get; set; } = SuperResolutionOff;
+
     /// <summary>智能补帧 (experimental): doubles the frame rate of videos at 30 fps or less where the GPU supports it.</summary>
     public bool FrameInterpolation { get; set; }
 
@@ -65,6 +74,7 @@ internal sealed class PlaybackSettings
         AutoQualityPreference = QualityLadder.ClampPreference(AutoQualityPreference);
         RenderQuality = RenderQuality is QualityPowerSaving or QualityBalanced or QualityHigh ? RenderQuality : QualityBalanced;
         HdrMode = HdrMode is HdrAuto or HdrToSdr ? HdrMode : HdrAuto;
+        SuperResolution = SuperResolution is SuperResolutionOff or SuperResolutionRtx ? SuperResolution : SuperResolutionOff;
         Decoder = Decoder is DecoderAuto or DecoderSoftware ? Decoder : DecoderAuto;
         CacheSize = CacheSize is CacheSmall or CacheStandard or CacheLarge ? CacheSize : CacheStandard;
         VolumeBalance = VolumeBalance is VolumeBalanceStandard or VolumeBalanceHighDynamic or VolumeBalanceOff

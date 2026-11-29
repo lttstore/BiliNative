@@ -74,6 +74,7 @@ public sealed class MpvPlayer : IDisposable
     private const ulong ObserveSeeking = 11;
     private const ulong ObserveVideoFlow = 12;
     private const ulong ObserveCoreIdle = 13;
+    private const ulong ObserveWindowSize = 14;
 
     private readonly nint _ctx;
     private readonly Thread _eventThread;
@@ -137,6 +138,9 @@ public sealed class MpvPlayer : IDisposable
 
     /// <summary>Raised when the size or shape of the picture that is shown may have changed.</summary>
     public event Action? VideoReconfigured;
+
+    /// <summary>Raised when the window rendered into has taken a new size.</summary>
+    public event Action? WindowResized;
 
     public event Action<string, string>? LogMessage;
 
@@ -441,6 +445,9 @@ public sealed class MpvPlayer : IDisposable
 
         // Unavailable while no frame of the current video track has been shown, a number from the first one on.
         MpvNative.ObserveProperty(_ctx, ObserveVideoFlow, "estimated-vf-fps", MpvFormat.Double);
+
+        // Without a format a change is reported without the value.
+        MpvNative.ObserveProperty(_ctx, ObserveWindowSize, "osd-dimensions", MpvFormat.None);
     }
 
     private unsafe void EventLoop()
@@ -494,6 +501,11 @@ public sealed class MpvPlayer : IDisposable
                 _videoFlowing = flowing;
                 VideoFlowChanged?.Invoke(flowing);
             }
+            return;
+        }
+        if (id == ObserveWindowSize)
+        {
+            WindowResized?.Invoke();
             return;
         }
         if (prop->Format == MpvFormat.None || prop->Data == 0)

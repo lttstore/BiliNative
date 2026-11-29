@@ -53,6 +53,14 @@ public sealed partial class PlaybackSettingsView : UserControl
         SaveAndSync();
     }
 
+    private void OnSuperResolutionToggleClick(object sender, RoutedEventArgs e)
+    {
+        _settings.SuperResolution = SuperResolutionToggle.IsChecked == true
+            ? PlaybackSettings.SuperResolutionRtx
+            : PlaybackSettings.SuperResolutionOff;
+        SaveAndSync();
+    }
+
     private void OnPowerSaveToggleClick(object sender, RoutedEventArgs e)
     {
         _settings.PowerSaveOnBattery = PowerSaveToggle.IsChecked == true;
@@ -75,6 +83,12 @@ public sealed partial class PlaybackSettingsView : UserControl
             Check(DecoderOptions, _settings.Decoder);
             Check(CacheOptions, _settings.CacheSize);
             DebandToggle.IsChecked = _settings.Deband;
+            var superResolution = PlaybackTuning.SupportsSuperResolution;
+            SuperResolutionToggle.IsEnabled = superResolution;
+            SuperResolutionToggle.IsChecked = superResolution && _settings.SuperResolution == PlaybackSettings.SuperResolutionRtx;
+            SuperResolutionNote.Text = superResolution
+                ? "画面比视频本身的分辨率大时，由 NVIDIA RTX 显卡放大并修复压缩痕迹，播放期间独立显卡保持工作。需要在 NVIDIA App 的「RTX 视频增强」中开启超分辨率。"
+                : "需要 NVIDIA RTX 显卡，这台电脑上没有找到。";
             PowerSaveToggle.IsChecked = _settings.PowerSaveOnBattery;
             QualityNote.Text = _settings.RenderQuality switch
             {

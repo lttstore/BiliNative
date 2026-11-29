@@ -149,6 +149,7 @@ public sealed partial class PlayerWindow : Window
         VideoHost.Background = null;
         _mpv = BiliNative.Player.MpvPlayer.Create(_surface.Handle, Tuning.PlaybackTuning.Options());
         _tuning = Tuning.PlaybackTuning.Attach(_mpv);
+        _superResolution = new Tuning.SuperResolution(_mpv);
         _playback = new PlaybackController(viewModel, _mpv, App.Bili, App.Cdn, DispatcherQueue, _surface);
         _danmaku = new DanmakuController(viewModel, _mpv, App.Bili, DispatcherQueue, AppWindow, DanmakuHost, VideoHost);
         _subtitles = new Subtitles.SubtitleController(viewModel, SubtitleOverlay, Controls.SubtitleMenu, DispatcherQueue, App.Bili.Options.UserAgent);
@@ -163,6 +164,7 @@ public sealed partial class PlayerWindow : Window
             ReleaseWindowedImage();
             _subtitles.Dispose();
             _playback.Dispose();
+            _superResolution.Dispose();
             _tuning.Dispose();
             _mpv.Dispose();
             _surface.Dispose();
@@ -172,6 +174,7 @@ public sealed partial class PlayerWindow : Window
     private readonly VideoSurface _surface;
     private readonly BiliNative.Player.MpvPlayer _mpv;
     private readonly IDisposable _tuning;
+    private readonly Tuning.SuperResolution _superResolution;
     private readonly PlaybackController _playback;
     private readonly DanmakuController _danmaku;
     private readonly Subtitles.SubtitleController _subtitles;
@@ -489,6 +492,7 @@ public sealed partial class PlayerWindow : Window
         {
             _presenter.Restore();
         }
+        _superResolution.IsOnScreen = true;
         AppWindow.Show();
         Activate();
         FocusRoot.Focus(FocusState.Programmatic);
@@ -513,6 +517,7 @@ public sealed partial class PlayerWindow : Window
         // A position sought while paused has not been reported yet.
         _progress.Report();
         ViewModel.OnWindowHidden();
+        _superResolution.IsOnScreen = false;
         AppWindow.Hide();
         BringMainWindowToFront();
     }

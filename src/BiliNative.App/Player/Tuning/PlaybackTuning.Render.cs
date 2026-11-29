@@ -6,13 +6,20 @@ namespace BiliNative.App.Player.Tuning;
 
 internal static partial class PlaybackTuning
 {
+    /// <summary>
+    /// The computer counts as running on battery once it has done so this long. Under a heavy load some laptops
+    /// report a second on battery with the charger plugged in, and what follows the power source is not all cheap
+    /// to switch.
+    /// </summary>
+    private static readonly TimeSpan BatterySettleTime = TimeSpan.FromSeconds(5);
+
     private static readonly object PowerGate = new();
     private static DispatcherQueue? _powerQueue;
     private static volatile bool _onBattery;
 
     /// <summary>
     /// True while the computer runs on battery and the settings ask to save power there, so that rendering uses the
-    /// power saving tier with debanding off whatever tier is chosen.
+    /// power saving tier with debanding and super resolution off whatever is chosen.
     /// </summary>
     public static bool IsSavingPower
     {
@@ -92,7 +99,8 @@ internal static partial class PlaybackTuning
 
     /// <summary>
     /// Starts following the power source the first time it is needed on a thread with a dispatcher queue. The change
-    /// event arrives on a background thread and is forwarded to that queue before the players are updated.
+    /// event arrives on a background thread and is forwarded to that queue before the players are updated; a change
+    /// to battery is taken up after <see cref="BatterySettleTime"/>, a change back at once.
     /// </summary>
     private static void EnsurePowerWatch()
     {
@@ -107,7 +115,8 @@ internal static partial class PlaybackTuning
                 return;
             }
             _onBattery = PowerManager.PowerSourceKind == PowerSourceKind.DC;
-            PowerManager.PowerSourceKindChanged += (_, _) => queue.TryEnqueue(() =>
+
+            void Follow()
             {
                 var onBattery = PowerManager.PowerSourceKind == PowerSourceKind.DC;
                 if (onBattery != _onBattery)
@@ -117,6 +126,23 @@ internal static partial class PlaybackTuning
                     {
                         NotifyChanged();
                     }
+                }
+            }
+
+            var settle = queue.CreateTimer();
+            settle.Interval = BatterySettleTime;
+            settle.IsRepeating = false;
+            settle.Tick += (_, _) => Follow();
+            PowerManager.PowerSourceKindChanged += (_, _) => queue.TryEnqueue(() =>
+            {
+                settle.Stop();
+                if (PowerManager.PowerSourceKind == PowerSourceKind.DC)
+                {
+                    settle.Start();
+                }
+                else
+                {
+                    Follow();
                 }
             });
             _powerQueue = queue;
