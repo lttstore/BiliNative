@@ -29,7 +29,7 @@ public sealed partial class BiliTabBar : UserControl
     {
         BarStyle = BiliTabBarStyle.Button;
         Content = _panel;
-        ActualThemeChanged += (_, _) => Refresh();
+        ThemeBrushes.Track(this, () => Refresh());
     }
 
     public event EventHandler<int>? SelectionChanged;

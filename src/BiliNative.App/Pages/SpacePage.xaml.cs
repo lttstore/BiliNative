@@ -50,7 +50,7 @@ public sealed partial class SpacePage : Page
         Header.FollowRequested += () => _ = ToggleFollowAsync();
         Header.RetryRequested += () => _ = LoadHeaderAsync();
 
-        ActualThemeChanged += (_, _) => SkeletonShimmer.UpdateTheme(this);
+        ThemeBrushes.Track(this, () => SkeletonShimmer.UpdateTheme(this));
         Loaded += (_, _) =>
         {
             AccountService.Changed += OnAccountChanged;

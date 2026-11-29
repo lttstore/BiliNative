@@ -36,7 +36,7 @@ internal sealed partial class EmotePanel : UserControl
     public EmotePanel()
     {
         InitializeComponent();
-        ActualThemeChanged += (_, _) => MarkSelectedTab();
+        ThemeBrushes.Track(this, () => MarkSelectedTab());
     }
 
     /// <summary>An emote was clicked; the argument is the text to put into the comment.</summary>

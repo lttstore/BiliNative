@@ -49,7 +49,7 @@ internal sealed partial class CommentItemView : UserControl
     public CommentItemView()
     {
         InitializeComponent();
-        ActualThemeChanged += (_, _) => Render();
+        ThemeBrushes.Track(this, () => Render());
     }
 
     /// <summary>Draws the line that separates the row from the next one.</summary>

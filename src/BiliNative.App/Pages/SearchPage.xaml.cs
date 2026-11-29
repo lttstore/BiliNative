@@ -76,11 +76,11 @@ public sealed partial class SearchPage : Page
         }
 
         SizeChanged += (_, _) => UpdateColumns();
-        ActualThemeChanged += (_, _) =>
+        ThemeBrushes.Track(this, () =>
         {
             SkeletonShimmer.UpdateTheme(this);
             UpdateTabHeaders();
-        };
+        });
         Loaded += (_, _) =>
         {
             AccountService.Changed += OnAccountChanged;

@@ -61,7 +61,7 @@ public sealed partial class MineFavoriteTab : UserControl, IMineSearchable
 
         Loaded += (_, _) => AccountService.Changed += OnAccountChanged;
         Unloaded += (_, _) => AccountService.Changed -= OnAccountChanged;
-        ActualThemeChanged += (_, _) => UpdateLabelColors();
+        ThemeBrushes.Track(this, () => UpdateLabelColors());
     }
 
     public void Search(string query)

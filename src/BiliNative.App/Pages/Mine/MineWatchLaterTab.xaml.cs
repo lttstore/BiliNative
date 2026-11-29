@@ -55,7 +55,7 @@ public sealed partial class MineWatchLaterTab : UserControl
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
         SizeChanged += (_, _) => UpdateColumns();
-        ActualThemeChanged += (_, _) => SkeletonShimmer.UpdateTheme(this);
+        ThemeBrushes.Track(this, () => SkeletonShimmer.UpdateTheme(this));
     }
 
     /// <summary>Raised when <see cref="CanAct"/> may have changed.</summary>

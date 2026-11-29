@@ -49,7 +49,7 @@ internal sealed partial class HomeFeedGrid : UserControl
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
         SizeChanged += (_, _) => UpdateColumns();
-        ActualThemeChanged += (_, _) => SkeletonShimmer.UpdateTheme(this);
+        ThemeBrushes.Track(this, () => SkeletonShimmer.UpdateTheme(this));
         RegisterPropertyChangedCallback(VisibilityProperty, (_, _) => OnVisibilityChanged());
     }
 

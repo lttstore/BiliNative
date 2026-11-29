@@ -23,7 +23,7 @@ internal sealed partial class SearchUserCard : UserControl
     public SearchUserCard()
     {
         InitializeComponent();
-        ActualThemeChanged += (_, _) => Render();
+        ThemeBrushes.Track(this, () => Render());
     }
 
     /// <summary>Raised when the avatar or the name is clicked.</summary>

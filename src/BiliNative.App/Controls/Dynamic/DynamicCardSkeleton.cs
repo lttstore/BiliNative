@@ -33,7 +33,7 @@ internal sealed partial class DynamicCardSkeleton : UserControl
             Padding = new Thickness(20),
             Child = stack,
         };
-        ActualThemeChanged += (_, _) => UpdateBackground();
+        ThemeBrushes.Track(this, () => UpdateBackground());
         Loaded += (_, _) => UpdateBackground();
     }
 

@@ -26,6 +26,38 @@ internal static class ThemeBrushes
         throw new KeyNotFoundException($"Theme brush '{key}' not found.");
     }
 
+    /// <summary>
+    /// Calls <paramref name="apply"/> whenever <paramref name="element"/>'s actual theme changes, for visuals that
+    /// code resolves with <see cref="Get"/>. A plain ActualThemeChanged handler is not enough: once an element has
+    /// left the live tree (a cached page navigated away from, header content swapped out, a recycled card), WinUI no
+    /// longer raises the event to the handlers it already had. The handler is therefore registered again on every
+    /// Loaded, and a theme switch made while the element was out of the tree is applied when it returns.
+    /// </summary>
+    public static void Track(FrameworkElement element, Action apply)
+    {
+        ElementTheme? applied = null;
+
+        void OnThemeChanged(FrameworkElement sender, object args)
+        {
+            applied = element.ActualTheme;
+            apply();
+        }
+
+        element.ActualThemeChanged += OnThemeChanged;
+        element.Loaded += (_, _) =>
+        {
+            element.ActualThemeChanged -= OnThemeChanged;
+            element.ActualThemeChanged += OnThemeChanged;
+            var theme = element.ActualTheme;
+            var missed = applied is { } last && last != theme;
+            applied = theme;
+            if (missed)
+            {
+                apply();
+            }
+        };
+    }
+
     /// <summary>Colour of a solid theme brush, for colour transitions on element-owned brushes.</summary>
     public static Windows.UI.Color GetColor(FrameworkElement element, string key) => ((SolidColorBrush)Get(element, key)).Color;
 

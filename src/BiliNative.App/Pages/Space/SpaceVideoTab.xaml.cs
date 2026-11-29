@@ -57,7 +57,7 @@ internal sealed partial class SpaceVideoTab : UserControl
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
         SizeChanged += (_, _) => UpdateColumns();
-        ActualThemeChanged += (_, _) => SkeletonShimmer.UpdateTheme(this);
+        ThemeBrushes.Track(this, () => SkeletonShimmer.UpdateTheme(this));
     }
 
     #region Lifetime

@@ -63,14 +63,14 @@ public sealed partial class HeaderSearchBox : UserControl
         HistoryTags.OverflowChanged += _ => UpdateExpandHistoryButton();
         AttachShadow(DropdownShadow);
 
-        ActualThemeChanged += (_, _) =>
+        ThemeBrushes.Track(this, () =>
         {
             UpdateVisuals();
             if (Dropdown.IsOpen)
             {
                 RefreshDropdown();
             }
-        };
+        });
         Loaded += (_, _) => SearchHistory.Changed += OnHistoryChanged;
         Unloaded += (_, _) =>
         {

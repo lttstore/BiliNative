@@ -117,7 +117,7 @@ internal sealed partial class DynamicCard : UserControl
             Child = stack,
         };
         Content = _root;
-        ActualThemeChanged += (_, _) => Render();
+        ThemeBrushes.Track(this, () => Render());
         // A card is bound before it enters the tree; the pictures are requested again once the display scale is known.
         Loaded += (_, _) =>
         {

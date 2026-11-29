@@ -54,7 +54,7 @@ internal sealed partial class MineVideoGrid : UserControl
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
         SizeChanged += (_, _) => UpdateColumns();
-        ActualThemeChanged += (_, _) => SkeletonShimmer.UpdateTheme(this);
+        ThemeBrushes.Track(this, () => SkeletonShimmer.UpdateTheme(this));
     }
 
     /// <summary>Creates the pager of a fresh load of the list.</summary>

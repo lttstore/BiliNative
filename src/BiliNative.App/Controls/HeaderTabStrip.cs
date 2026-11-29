@@ -33,7 +33,7 @@ public sealed partial class HeaderTabStrip : Grid
         Children.Add(_items);
         Children.Add(_slider);
         _slider.TranslationTransition = new Vector3Transition { Duration = TimeSpan.FromMilliseconds(350) };
-        ActualThemeChanged += (_, _) => Refresh();
+        ThemeBrushes.Track(this, () => Refresh());
         Loaded += (_, _) => Refresh();
     }
 

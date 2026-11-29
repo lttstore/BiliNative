@@ -59,7 +59,7 @@ public sealed partial class HomeRecommendPage : Page
         Loaded += OnLoaded;
         Unloaded += (_, _) => SkeletonShimmer.Stop();
         SizeChanged += (_, _) => UpdateColumns();
-        ActualThemeChanged += (_, _) => SkeletonShimmer.UpdateTheme(this);
+        ThemeBrushes.Track(this, () => SkeletonShimmer.UpdateTheme(this));
     }
 
     /// <summary>Source of the recommendation feed; replace it before the page is first shown.</summary>

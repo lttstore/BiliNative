@@ -34,11 +34,11 @@ public sealed partial class OfflineCacheDialog : UserControl
     public OfflineCacheDialog()
     {
         InitializeComponent();
-        ActualThemeChanged += (_, _) =>
+        ThemeBrushes.Track(this, () =>
         {
             BuildQualityItems();
             Refresh();
-        };
+        });
     }
 
     /// <summary>「下载(N)」 with the chosen quality and parts.</summary>

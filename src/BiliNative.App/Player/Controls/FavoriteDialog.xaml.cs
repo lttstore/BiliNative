@@ -31,7 +31,7 @@ public sealed partial class FavoriteDialog : UserControl
     public FavoriteDialog()
     {
         InitializeComponent();
-        ActualThemeChanged += (_, _) => Refresh();
+        ThemeBrushes.Track(this, () => Refresh());
     }
 
     public event EventHandler<FavoriteChange>? SaveRequested;

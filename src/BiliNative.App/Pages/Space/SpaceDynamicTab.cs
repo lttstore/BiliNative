@@ -34,7 +34,7 @@ internal sealed class SpaceDynamicTab : UserControl
         Content = _panel;
         IsTabStop = false;
 
-        ActualThemeChanged += (_, _) => ApplyTheme();
+        ThemeBrushes.Track(this, () => ApplyTheme());
         Loaded += (_, _) => ApplyTheme();
         feed.Load((offset, cancellationToken) => App.Bili.Dynamic.GetSpaceFeedAsync(context.Mid, offset, cancellationToken));
     }

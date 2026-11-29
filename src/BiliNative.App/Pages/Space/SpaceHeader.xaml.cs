@@ -32,7 +32,7 @@ internal sealed partial class SpaceHeader : UserControl
         SkeletonLines.Children.Add(Bar(140, 20));
         SkeletonLines.Children.Add(Bar(220, 14));
         SkeletonLines.Children.Add(Bar(320, 14));
-        ActualThemeChanged += (_, _) => ApplyOfficialColor();
+        ThemeBrushes.Track(this, () => ApplyOfficialColor());
         ShowLoading();
     }
 

@@ -50,6 +50,11 @@ public sealed partial class SettingsPage : Page
         PolicyButton.Content = RefreshPolicies.First(p => p.Policy == _cdn.RefreshPolicyValue).Text;
         RebuildHostRows();
         RebuildCustomRows();
+        ThemeBrushes.Track(this, () =>
+        {
+            RebuildHostRows();
+            RebuildCustomRows();
+        });
         SyncDownloadUi();
         ConfirmLinksCheck.IsChecked = AppSettings.Current.ConfirmExternalLinks;
         VersionText.Text = $"BiliNative {UpdateService.CurrentVersion}";
@@ -86,7 +91,6 @@ public sealed partial class SettingsPage : Page
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
         App.Cdn.BenchmarkCompleted += OnBenchmarkCompleted;
-        ActualThemeChanged += OnActualThemeChanged;
         UpdateService.StateChanged += OnUpdateStateChanged;
         SyncUpdateUi();
         _ = RefreshHealthAsync();
@@ -95,18 +99,11 @@ public sealed partial class SettingsPage : Page
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
         App.Cdn.BenchmarkCompleted -= OnBenchmarkCompleted;
-        ActualThemeChanged -= OnActualThemeChanged;
         UpdateService.StateChanged -= OnUpdateStateChanged;
     }
 
     private void OnBenchmarkCompleted(object? sender, CdnBenchmarkSnapshot e)
         => DispatcherQueue.TryEnqueue(() => _ = RefreshHealthAsync());
-
-    private void OnActualThemeChanged(FrameworkElement sender, object args)
-    {
-        RebuildHostRows();
-        RebuildCustomRows();
-    }
 
     private async Task RefreshHealthAsync()
     {

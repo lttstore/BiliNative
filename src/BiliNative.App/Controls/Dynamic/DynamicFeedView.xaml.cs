@@ -49,7 +49,7 @@ internal sealed partial class DynamicFeedView : UserControl
         Repeater.ItemTemplate = new DynamicCardFactory();
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
-        ActualThemeChanged += (_, _) => SkeletonShimmer.UpdateTheme(this);
+        ThemeBrushes.Track(this, () => SkeletonShimmer.UpdateTheme(this));
         RegisterPropertyChangedCallback(VisibilityProperty, (_, _) => OnVisibilityChanged());
     }
 

@@ -19,7 +19,7 @@ public sealed partial class CoinDialog : UserControl
     public CoinDialog()
     {
         InitializeComponent();
-        ActualThemeChanged += (_, _) => Refresh();
+        ThemeBrushes.Track(this, () => Refresh());
         // Hidden while a tile is hovered: no PointerExited follows, so settle the coins here
         RegisterPropertyChangedCallback(VisibilityProperty, (_, _) =>
         {

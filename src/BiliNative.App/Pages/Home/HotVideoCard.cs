@@ -78,7 +78,7 @@ internal sealed partial class HotVideoCard : UserControl
         };
         Content = root;
         _card.Invoked += _ => Invoke();
-        ActualThemeChanged += (_, _) => ApplyNoteStyle();
+        ThemeBrushes.Track(this, () => ApplyNoteStyle());
     }
 
     /// <summary>Raised when the card or its note is clicked.</summary>

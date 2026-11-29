@@ -48,7 +48,7 @@ public sealed partial class PlayerRightPanel : UserControl
         CommentPane.SizeChanged += (_, e) =>
             CommentPane.Clip = new RectangleGeometry { Rect = new Windows.Foundation.Rect(0, 0, e.NewSize.Width, e.NewSize.Height) };
         Loaded += (_, _) => RefreshTheme();
-        ActualThemeChanged += (_, _) => RefreshTheme();
+        ThemeBrushes.Track(this, () => RefreshTheme());
         InitializeLikeHold();
         InitializeFollowBubble();
     }

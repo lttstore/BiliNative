@@ -97,7 +97,7 @@ public sealed partial class DynamicPage : Page, IShellPage
             ApplyAccount();
         };
         Unloaded += (_, _) => AccountService.Changed -= ApplyAccount;
-        ActualThemeChanged += (_, _) => RenderSideLists();
+        ThemeBrushes.Track(this, () => RenderSideLists());
     }
 
     public FrameworkElement? HeaderContent => _tabs;
