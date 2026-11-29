@@ -123,6 +123,9 @@ public sealed record VideoComment(
     /// </summary>
     public string? ReplyEntryText { get; set; }
 
+    /// <summary>The commenter's IP region (e.g. IP属地：广东), shown after the time; null when unknown.</summary>
+    public string? Location { get; init; }
+
     /// <summary>A reply that answers another reply rather than the top-level comment.</summary>
     public bool IsReplyToReply { get; init; }
 

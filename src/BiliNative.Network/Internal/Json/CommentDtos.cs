@@ -240,6 +240,10 @@ internal sealed class CommentReplyControlDto
     /// <summary>Label of the entry to the reply list, e.g. 共5条回复.</summary>
     [JsonPropertyName("sub_reply_entry_text")]
     public string? SubReplyEntryText { get; init; }
+
+    /// <summary>Commenter's IP region, e.g. IP属地：广东; absent for comments posted before the region was shown.</summary>
+    [JsonPropertyName("location")]
+    public string? Location { get; init; }
 }
 
 internal sealed class CommentPictureDto

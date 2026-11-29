@@ -76,6 +76,9 @@ public sealed record Comment
     /// <summary>Label of the entry to the full reply list (e.g. 共5条回复); null when the response has none.</summary>
     public string? ReplyEntryText { get; init; }
 
+    /// <summary>The commenter's IP region as the server words it (e.g. IP属地：广东); null when the response has none.</summary>
+    public string? Location { get; init; }
+
     public IReadOnlyList<CommentPicture> Pictures { get; init; } = [];
 
     /// <summary>Label chips shown under the comment, e.g. UP主觉得很赞.</summary>

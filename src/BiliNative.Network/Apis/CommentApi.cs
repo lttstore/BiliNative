@@ -299,6 +299,7 @@ public sealed class CommentApi
             ReplyCount = item.ReplyCount,
             Replies = (item.Replies ?? []).Select(ToComment).ToList(),
             ReplyEntryText = string.IsNullOrEmpty(item.ReplyControl?.SubReplyEntryText) ? null : item.ReplyControl.SubReplyEntryText,
+            Location = string.IsNullOrWhiteSpace(item.ReplyControl?.Location) ? null : item.ReplyControl.Location.Trim(),
             Pictures = (item.Content?.Pictures ?? [])
                 .Where(p => !string.IsNullOrEmpty(p.Src))
                 .Select(p => new CommentPicture(BiliImageUrl.Normalize(p.Src), (int)p.Width, (int)p.Height))

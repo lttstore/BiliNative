@@ -102,7 +102,9 @@ internal sealed partial class CommentItemView : UserControl
         LevelBadge.Background = new SolidColorBrush(s_levelColors[Math.Clamp(comment.Level, 0, s_levelColors.Length - 1)]);
         LevelText.Text = $"LV{comment.Level}";
         SeniorMark.Visibility = comment.IsSenior ? Visibility.Visible : Visibility.Collapsed;
-        TimeText.Text = PlayerFormat.RelativeTime(comment.Time);
+        TimeText.Text = comment.Location is { } location
+            ? $"{PlayerFormat.RelativeTime(comment.Time)}  {location}"
+            : PlayerFormat.RelativeTime(comment.Time);
 
         BodyText.Blocks.Clear();
         var body = new Paragraph();

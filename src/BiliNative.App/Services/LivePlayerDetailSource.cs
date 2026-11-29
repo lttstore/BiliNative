@@ -210,6 +210,7 @@ public sealed class LivePlayerDetailSource(BiliClient client) : IPlayerDetailSou
         Pictures = comment.Pictures.Select(ToPicture).ToList(),
         Labels = comment.Labels,
         ReplyEntryText = comment.ReplyEntryText,
+        Location = comment.Location,
         IsReplyToReply = comment.ParentId != 0 && comment.ParentId != comment.RootId,
         RootId = comment.RootId,
         DialogId = comment.DialogId,
