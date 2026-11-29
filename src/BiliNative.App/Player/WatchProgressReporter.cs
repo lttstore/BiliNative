@@ -12,6 +12,8 @@ namespace BiliNative.App.Player;
 /// position, which a report of the beginning would erase. A part played to its end is recorded as finished (-1), which the web and mobile clients show as
 /// watched and start from the beginning. Downloaded files are reported too once their details have loaded. A failed
 /// report is logged and sent again with the next report.
+/// At the same moments the position of a downloaded part is also recorded on this device
+/// (<see cref="LocalWatchProgress"/>), logged in or not, which offline playback resumes from.
 /// </summary>
 internal sealed class WatchProgressReporter
 {
@@ -32,6 +34,9 @@ internal sealed class WatchProgressReporter
 
     /// <summary>The part being watched and its latest position; kept while the view model resets for the next one.</summary>
     private (long Aid, long Cid, double Position, bool Finished, bool Started)? _current;
+
+    /// <summary>The downloaded part being watched and its latest position, like <see cref="_current"/>.</summary>
+    private (string Bvid, long Cid, double Position, bool Finished, bool Started)? _local;
     private (long Aid, long Cid, long Progress)? _lastSent;
     private Task _sending = Task.CompletedTask;
 
@@ -55,6 +60,9 @@ internal sealed class WatchProgressReporter
                 // The view model clears the details and position right after this; report the part that is leaving.
                 Report();
                 _current = null;
+                _local = _vm.Request is { LocalFile: not null, Cid: > 0 } local
+                    ? (local.Bvid, local.Cid, 0, false, false)
+                    : null;
                 _timer.Stop();
                 break;
             case nameof(PlayerViewModel.Detail):
@@ -70,6 +78,19 @@ internal sealed class WatchProgressReporter
                 }
                 break;
             case nameof(PlayerViewModel.Position):
+                if (_local is { } localPart && _vm.IsVideoReady)
+                {
+                    _local = localPart with
+                    {
+                        Position = _vm.Position,
+                        Finished = localPart.Finished && _vm.Position >= localPart.Position - 1,
+                        Started = true,
+                    };
+                    if (!localPart.Started)
+                    {
+                        Report();
+                    }
+                }
                 if (_current is { } part && _vm.IsVideoReady)
                 {
                     // A finished part stays finished until playback goes back (a seek or a loop).
@@ -99,16 +120,30 @@ internal sealed class WatchProgressReporter
 
     private void OnPlaybackEnded()
     {
+        var atEnd = false;
+        if (_local is { } localPart && _vm.Duration > 0 && localPart.Position >= _vm.Duration - FinishedTolerance)
+        {
+            _local = localPart with { Finished = true };
+            atEnd = true;
+        }
         if (_current is { } part && _vm.Duration > 0 && part.Position >= _vm.Duration - FinishedTolerance)
         {
             _current = part with { Finished = true };
+            atEnd = true;
+        }
+        if (atEnd)
+        {
             Report();
         }
     }
 
-    /// <summary>Sends the current position unless it was just sent.</summary>
+    /// <summary>Records the position of a downloaded part and sends the current position unless it was just sent.</summary>
     public void Report()
     {
+        if (_local is { Started: true } local)
+        {
+            LocalWatchProgress.Set(local.Bvid, local.Cid, local.Position, _vm.Duration, local.Finished);
+        }
         if (_current is not { Started: true } part || !AccountService.IsLoggedIn)
         {
             return;

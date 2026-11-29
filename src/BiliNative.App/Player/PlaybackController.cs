@@ -17,7 +17,7 @@ namespace BiliNative.App.Player;
 /// state both ways. mpv events arrive on its own thread and are marshalled to the UI dispatcher.
 /// Stream URLs go through <see cref="CdnOptimizer"/>: the best measured node is used at load time, and a stall or
 /// stream error moves playback to the next node at the current position. A request with a local file plays that
-/// file directly.
+/// file directly, from where it was last watched on this device.
 /// With the quality on 自动 the stream is chosen and changed by <see cref="AutoQuality"/> from what playback shows.
 /// A slow feed has two remedies, and only one is used at a time: a lighter stream on the same node when one of at
 /// least 720P fits the measured feed, otherwise another node at the same quality; once no node is left, any
@@ -784,13 +784,31 @@ internal sealed class PlaybackController : IDisposable
                 _vm.ShowToast(DamagedFileMessage);
                 return;
             }
-            AppLog.Write("playback", $"{request.Bvid}/{request.Cid} load local file");
+            var start = LocalStart(request);
+            AppLog.Write("playback", FormattableString.Invariant($"{request.Bvid}/{request.Cid} load local file at {start:F0} s"));
             _vm.IsBuffering = true;
             _loaded = true;
             ApplyVolumeBalance();
-            _mpv.Load(new MediaSource(path, null, 0, request.Title));
+            _mpv.Load(new MediaSource(path, null, start, request.Title));
             _vm.IsPlaying = true;
         });
+    }
+
+    /// <summary>
+    /// Where a downloaded part starts: the request's own position, else where it was last watched on this device,
+    /// with the same edge rules as the account's history.
+    /// </summary>
+    private double LocalStart(PlayerLaunchRequest request)
+    {
+        var record = LocalWatchProgress.Get(request.Bvid, request.Cid);
+        var plan = PlaybackResume.Decide(
+            request.StartSeconds, partChosen: true, request.Cid, request.Cid,
+            (long)((record?.PositionSeconds ?? 0) * 1000), record?.DurationSeconds ?? 0);
+        if (plan.Action == ResumeAction.Resume)
+        {
+            _resumeNotice = plan.StartSeconds;
+        }
+        return plan.Action is ResumeAction.Resume or ResumeAction.FromRequest ? plan.StartSeconds : 0;
     }
 
     /// <param name="opening">
