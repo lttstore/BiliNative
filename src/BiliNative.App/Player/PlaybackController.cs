@@ -154,6 +154,18 @@ internal sealed class PlaybackController : IDisposable
     /// <summary>Download rate of the demuxer in bytes per second, sampled with the health samples; -1 when unknown.</summary>
     private double _feedRate = -1;
     private long _routeLoadedAt;
+
+    /// <summary>Where the route being played was opened at; playback goes on from there if it fails before its first frame.</summary>
+    private double _routeStart;
+
+    /// <summary>Counts the files mpv has started opening; an event carries the count of the file it belongs to.</summary>
+    private int _fileGeneration;
+
+    /// <summary>
+    /// Events of files up to this count are dropped: a file left for another node before it finished opening still
+    /// reports a first frame and its end, which belong to no playback.
+    /// </summary>
+    private int _staleThroughGeneration = -1;
     private long _lastSeekAt;
     private long _lastSampleAt;
     private bool _isSeeking;
@@ -272,6 +284,7 @@ internal sealed class PlaybackController : IDisposable
             }
         };
 
+        _mpv.FileStarted += () => Interlocked.Increment(ref _fileGeneration);
         _mpv.PositionChanged += OnPosition;
         _mpv.DurationChanged += d => Post(() => _vm.Duration = d);
         _mpv.PauseChanged += paused =>
@@ -339,7 +352,7 @@ internal sealed class PlaybackController : IDisposable
             });
         };
         _mpv.VideoFlowChanged += flowing => Post(() => OnVideoFlow(flowing));
-        _mpv.PlaybackRestarted += () => Post(() =>
+        _mpv.PlaybackRestarted += () => PostCurrent(() =>
         {
             if (!_firstFrameLogged && _current is { } current)
             {
@@ -378,7 +391,7 @@ internal sealed class PlaybackController : IDisposable
             PushPosition(force: true);
         });
         _mpv.FileLoaded += () => Post(UpdateFrameDropPolicy);
-        _mpv.EofReachedChanged += eof => Post(() =>
+        _mpv.EofReachedChanged += eof => PostCurrent(() =>
         {
             _atEnd = eof;
             if (eof)
@@ -427,6 +440,24 @@ internal sealed class PlaybackController : IDisposable
         {
             ReportAudioEvent(kind, text);
         }
+        if (FailedStreamHost(prefix, text) is { } host)
+        {
+            Post(() => OnStreamOpenFailed(host));
+        }
+    }
+
+    /// <summary>The node of a stream mpv could not open (an HTTP error, a refused connection), or null.</summary>
+    private static string? FailedStreamHost(string prefix, string text)
+    {
+        const string FailedToOpen = "Failed to open ";
+        if (prefix != "stream" || !text.StartsWith(FailedToOpen, StringComparison.Ordinal))
+        {
+            return null;
+        }
+        var url = text[FailedToOpen.Length..].TrimEnd('.');
+        return Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.Scheme.StartsWith("http", StringComparison.OrdinalIgnoreCase)
+            ? uri.Host
+            : null;
     }
 
     /// <summary>Names the audio problem an mpv warning stands for, or null when the message is about something else.</summary>
@@ -490,6 +521,19 @@ internal sealed class PlaybackController : IDisposable
         return route.AudioUrl is null ? $"video {Host(route.VideoUrl)}" : $"video {Host(route.VideoUrl)}, audio {Host(route.AudioUrl)}";
     }
 
+    /// <summary>Like <see cref="Post"/>, for an event of the file mpv has open now: dropped once that file was given up.</summary>
+    private void PostCurrent(Action action)
+    {
+        var generation = Volatile.Read(ref _fileGeneration);
+        Post(() =>
+        {
+            if (generation > _staleThroughGeneration)
+            {
+                action();
+            }
+        });
+    }
+
     private void Post(Action action) => _dispatcher.TryEnqueue(() =>
     {
         _syncing = true;
@@ -505,6 +549,10 @@ internal sealed class PlaybackController : IDisposable
 
     private void OnPosition(double seconds)
     {
+        if (Volatile.Read(ref _fileGeneration) <= Volatile.Read(ref _staleThroughGeneration))
+        {
+            return;
+        }
         if (Volatile.Read(ref _catchUpSince) is var since && since != 0)
         {
             // A track selected during playback first shows frames from before the playback position while it
@@ -603,6 +651,11 @@ internal sealed class PlaybackController : IDisposable
                 {
                     if (_vm.IsPlaying)
                     {
+                        if (_atEnd)
+                        {
+                            // Played to the end: playing again starts over, as the web player does.
+                            _mpv.Seek(0);
+                        }
                         _mpv.Play();
                     }
                     else
@@ -998,6 +1051,7 @@ internal sealed class PlaybackController : IDisposable
     private void PlayRoute(CdnRoute route, double start, bool startPaused)
     {
         _routeLoadedAt = Environment.TickCount64;
+        _routeStart = start;
         _frameSinceRouteLoad = false;
         _stallTimer.Start();
         _bufferingSince = 0;
@@ -2112,10 +2166,12 @@ internal sealed class PlaybackController : IDisposable
         {
             return;
         }
+        // Before its first frame the route has not played anything: it goes on from where it was opened.
+        var position = _frameSinceRouteLoad ? _position : _routeStart;
         if (_route?.NextHost() is { } next)
         {
             AppLog.Write("cdn", $"stream error, next node {next.Host}");
-            PlayRoute(next, _position, startPaused: !_vm.IsPlaying);
+            PlayRoute(next, position, startPaused: !_vm.IsPlaying);
             return;
         }
         var now = Environment.TickCount64;
@@ -2126,7 +2182,23 @@ internal sealed class PlaybackController : IDisposable
             return;
         }
         _lastRecovery = now;
-        _ = StartAsync(current.Bvid, current.Cid, _position, startPaused: !_vm.IsPlaying);
+        _ = StartAsync(current.Bvid, current.Cid, position, startPaused: !_vm.IsPlaying);
+    }
+
+    /// <summary>
+    /// A stream of the node being played did not open (a node that refuses the URL answers 403 to every request).
+    /// mpv does not end the file for it: it opens the rest, shows an empty first frame and reaches the end at once,
+    /// which would read as the video having been watched to the end. The file is given up for the next node instead.
+    /// </summary>
+    private void OnStreamOpenFailed(string host)
+    {
+        if (!_loaded || _isLocal || _route?.Current.Host != host || Volatile.Read(ref _fileGeneration) <= _staleThroughGeneration)
+        {
+            return;
+        }
+        Volatile.Write(ref _staleThroughGeneration, Volatile.Read(ref _fileGeneration));
+        _atEnd = false;
+        OnPlaybackError($"{host} did not open the stream");
     }
 
     #endregion

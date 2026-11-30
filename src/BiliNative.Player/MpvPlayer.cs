@@ -126,6 +126,9 @@ public sealed class MpvPlayer : IDisposable
     /// </summary>
     public event Action<bool>? VideoFlowChanged;
 
+    /// <summary>Raised when mpv starts opening a file; every event of that file follows it.</summary>
+    public event Action? FileStarted;
+
     public event Action? FileLoaded;
 
     /// <summary>Raised after a seek or start once frames flow again.</summary>
@@ -462,6 +465,9 @@ public sealed class MpvPlayer : IDisposable
                     return;
                 case MpvEventId.PropertyChange:
                     HandleProperty(ev->ReplyUserData, (MpvEventProperty*)ev->Data, ref timePos);
+                    break;
+                case MpvEventId.StartFile:
+                    FileStarted?.Invoke();
                     break;
                 case MpvEventId.FileLoaded:
                     FileLoaded?.Invoke();
