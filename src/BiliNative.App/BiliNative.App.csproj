@@ -22,6 +22,9 @@
     <Version>0.1.0</Version>
     <!-- Program.Main runs Velopack before the XAML-generated startup -->
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+    <!-- CsWinRT1032 flags collection expressions typed as read-only interfaces, which only matters when the app
+         is trimmed or compiled with Native AOT; it is published untrimmed. Revisit before enabling either. -->
+    <NoWarn>$(NoWarn);CsWinRT1032</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
