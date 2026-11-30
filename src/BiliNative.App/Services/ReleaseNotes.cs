@@ -4,7 +4,7 @@ namespace BiliNative.App.Services;
 public sealed record ReleaseNoteSection(string Title, IReadOnlyList<string> Items);
 
 /// <summary>
-/// A release's notes, read from the Markdown passed to <c>vpk pack --releaseNotes</c>: <c>##</c> headings start
+/// What an update brings, read from the Markdown passed to <c>vpk pack --releaseNotes</c>: <c>##</c> headings start
 /// sections and each list item or paragraph line is an entry. The section titled <see cref="HighlightsTitle"/>
 /// holds what the update prompt shows first; without one, the prompt shows the first few entries.
 /// </summary>
@@ -32,7 +32,44 @@ public sealed class ReleaseNotes
     /// <summary>The sections hold entries beyond the highlights.</summary>
     public bool HasMore { get; }
 
-    public static ReleaseNotes Parse(string? markdown)
+    public static ReleaseNotes Parse(string? markdown) => Combine([markdown], []);
+
+    /// <summary>
+    /// The notes of several releases as one, for an update that skips versions. Each release's notes hold only
+    /// what that release changed; <paramref name="newestFirst"/> lists them from the target release back, and
+    /// sections with the same title merge in that order. An entry shows once, and entries that also appear in
+    /// <paramref name="alreadyInstalled"/> (the notes of the running version and earlier) are left out.
+    /// </summary>
+    public static ReleaseNotes Combine(IEnumerable<string?> newestFirst, IEnumerable<string?> alreadyInstalled)
+    {
+        var seen = new HashSet<string>(alreadyInstalled.SelectMany(ReadSections).SelectMany(s => s.Items), StringComparer.Ordinal);
+        var sections = new List<(string Title, List<string> Items)>();
+        foreach (var (title, items) in newestFirst.SelectMany(ReadSections))
+        {
+            var target = sections.FirstOrDefault(s => s.Title == title);
+            if (target.Items is null)
+            {
+                target = (title, []);
+                sections.Add(target);
+            }
+            target.Items.AddRange(items.Where(seen.Add));
+        }
+
+        var highlightSection = sections.FirstOrDefault(s => s.Title == HighlightsTitle);
+        var rest = sections
+            .Where(s => s.Title != HighlightsTitle && s.Items.Count > 0)
+            .Select(s => new ReleaseNoteSection(s.Title, s.Items))
+            .ToList();
+        if (highlightSection.Items is { Count: > 0 } highlights)
+        {
+            return new ReleaseNotes(highlights, true, rest, rest.Count > 0);
+        }
+
+        var all = rest.SelectMany(s => s.Items).ToList();
+        return new ReleaseNotes(all.Take(FallbackHighlights).ToList(), false, rest, all.Count > FallbackHighlights);
+    }
+
+    private static List<(string Title, List<string> Items)> ReadSections(string? markdown)
     {
         var sections = new List<(string Title, List<string> Items)>();
         (string Title, List<string> Items)? current = null;
@@ -56,19 +93,7 @@ public sealed class ReleaseNotes
             }
             current.Value.Items.Add(StripListMarker(line));
         }
-
-        var highlightSection = sections.FirstOrDefault(s => s.Title == HighlightsTitle);
-        var rest = sections
-            .Where(s => s.Title != HighlightsTitle && s.Items.Count > 0)
-            .Select(s => new ReleaseNoteSection(s.Title, s.Items))
-            .ToList();
-        if (highlightSection.Items is { Count: > 0 } highlights)
-        {
-            return new ReleaseNotes(highlights, true, rest, rest.Count > 0);
-        }
-
-        var all = rest.SelectMany(s => s.Items).ToList();
-        return new ReleaseNotes(all.Take(FallbackHighlights).ToList(), false, rest, all.Count > FallbackHighlights);
+        return sections;
     }
 
     private static string StripListMarker(string line)

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Reflection;
 using Velopack;
 using Velopack.Locators;
+using Velopack.Logging;
 using Velopack.Sources;
 
 namespace BiliNative.App.Services;
@@ -22,11 +23,26 @@ public enum UpdateState
 /// <summary>A newer release found by a check, ready to be downloaded and installed.</summary>
 public sealed class UpdateOffer
 {
-    internal UpdateOffer(UpdateInfo info)
+    /// <param name="feed">The releases the check found, for the notes of versions the update skips.</param>
+    internal UpdateOffer(UpdateInfo info, SemanticVersion? current, VelopackAsset[] feed)
     {
         Info = info;
-        Version = info.TargetFullRelease.Version.ToString();
-        Notes = ReleaseNotes.Parse(info.TargetFullRelease.NotesMarkdown);
+        var target = info.TargetFullRelease;
+        Version = target.Version.ToString();
+
+        // Each release's notes describe only that release, so an update across several versions lists them all
+        var releases = feed
+            .Where(a => a.Type == VelopackAssetType.Full && a.Version <= target.Version)
+            .GroupBy(a => a.Version)
+            .Select(g => g.First())
+            .ToList();
+        var skipped = releases
+            .Where(a => current is null || a.Version > current)
+            .OrderByDescending(a => a.Version)
+            .Select(a => a.NotesMarkdown)
+            .ToList();
+        var installed = releases.Where(a => current is not null && a.Version <= current).Select(a => a.NotesMarkdown);
+        Notes = skipped.Count > 0 ? ReleaseNotes.Combine(skipped, installed) : ReleaseNotes.Parse(target.NotesMarkdown);
 
         // Mirrors Velopack's choice between the delta chain and the full package
         var deltas = info.DeltasToTarget;
@@ -74,7 +90,8 @@ public static class UpdateService
 {
     private const string RepositoryUrl = "https://github.com/lttstore/BiliNative";
 
-    private static readonly UpdateManager Manager = new(new GithubSource(RepositoryUrl, null, false));
+    private static readonly FeedRecordingSource Source = new(new GithubSource(RepositoryUrl, null, false));
+    private static readonly UpdateManager Manager = new(Source);
     private static readonly string PendingInstallPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BiliNative", "pending-update.txt");
     private static Task<UpdateOffer?>? _running;
@@ -221,7 +238,7 @@ public static class UpdateService
         {
             Set(UpdateState.Checking);
             var info = await Manager.CheckForUpdatesAsync().ConfigureAwait(false);
-            Offer = info is null ? null : new UpdateOffer(info);
+            Offer = info is null ? null : new UpdateOffer(info, Manager.CurrentVersion, Source.LastFeed);
             Set(Offer is null ? UpdateState.UpToDate : UpdateState.Available);
             return Offer;
         }
@@ -280,5 +297,26 @@ public static class UpdateService
         var version = typeof(UpdateService).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0.0.0";
         var metadata = version.IndexOf('+');
         return metadata < 0 ? version : version[..metadata];
+    }
+
+    /// <summary>
+    /// Passes requests to <paramref name="inner"/> and keeps the feed of the last check, which carries every listed
+    /// release's notes while <see cref="UpdateInfo"/> keeps only the target's.
+    /// </summary>
+    private sealed class FeedRecordingSource(IUpdateSource inner) : IUpdateSource
+    {
+        public VelopackAsset[] LastFeed { get; private set; } = [];
+
+        public async Task<VelopackAssetFeed> GetReleaseFeed(IVelopackLogger logger, string? appId, string channel,
+            Guid? stagingId = null, VelopackAsset? latestLocalRelease = null)
+        {
+            var feed = await inner.GetReleaseFeed(logger, appId, channel, stagingId, latestLocalRelease).ConfigureAwait(false);
+            LastFeed = feed.Assets ?? [];
+            return feed;
+        }
+
+        public Task DownloadReleaseEntry(IVelopackLogger logger, VelopackAsset releaseEntry, string localFile,
+            Action<int> progress, CancellationToken cancelToken = default)
+            => inner.DownloadReleaseEntry(logger, releaseEntry, localFile, progress, cancelToken);
     }
 }
