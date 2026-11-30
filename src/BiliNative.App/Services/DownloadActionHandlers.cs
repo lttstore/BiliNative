@@ -33,6 +33,7 @@ internal static class DownloadActionHandlers
         PlayerWindowManager.Open(new PlayerLaunchRequest(item.Bvid, item.Cid, entry.Title, entry.CoverUri)
         {
             LocalFile = item.FilePath ?? string.Empty,
+            LocalQuality = item.Quality,
         });
     }
 

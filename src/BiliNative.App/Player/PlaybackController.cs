@@ -347,7 +347,7 @@ internal sealed class PlaybackController : IDisposable
                 AppLog.Write("playback", $"{current.Bvid}/{current.Cid} first frame after {Environment.TickCount64 - _startTicks} ms");
                 if (_isLocal)
                 {
-                    ResolveLocalSuperResolution();
+                    ResolveLocalPicture();
                 }
                 if (_resumeNotice is { } resumed)
                 {
@@ -750,6 +750,8 @@ internal sealed class PlaybackController : IDisposable
         _playUrl = null;
         _loaded = false;
         _isLocal = false;
+        _vm.IsPlayingLocalFile = false;
+        _vm.LocalQuality = null;
         _position = _cacheAhead = _cacheEnd = 0;
         _playingVideo = null;
         _routeHosts = "-";
@@ -792,7 +794,10 @@ internal sealed class PlaybackController : IDisposable
     {
         _current = (request.Bvid, request.Cid);
         _isLocal = true;
-        // What the file offers is known from its first frame.
+        _vm.IsPlayingLocalFile = true;
+        // A file without a quality in its record is named, and what super resolution it allows is known, from its
+        // first frame.
+        _vm.LocalQuality = KnownQualityName(request.LocalQuality) is { } name ? new AppQuality(request.LocalQuality, name, false) : null;
         _vm.SuperResolutionSourceQn = 0;
         _vm.SuperResolutionSourceHeight = 0;
         _vm.SuperResolutionTarget = 0;
@@ -1238,25 +1243,31 @@ internal sealed class PlaybackController : IDisposable
         : _vm.SuperResolutionChoice;
 
     /// <summary>
-    /// A downloaded file comes without a list of qualities: its first frame says how large its picture is, and
-    /// with that whether super resolution is offered for it (not for one of 4K, nor for an HDR one) and what the
-    /// choice made for earlier videos comes to.
+    /// A downloaded file comes without a list of qualities: its first frame says how large its picture is, which
+    /// names its quality when its record does not, and with that whether super resolution is offered for it (not
+    /// for one of 4K, nor for an HDR one) and what the choice made for earlier videos comes to.
     /// </summary>
-    private void ResolveLocalSuperResolution()
+    private void ResolveLocalPicture()
     {
         var request = _vm.Request;
         _ = Task.Run(() =>
         {
             try
             {
-                var width = (int)(_mpv.GetPropertyDouble("video-params/w") ?? 0);
-                var height = (int)(_mpv.GetPropertyDouble("video-params/h") ?? 0);
+                // The cover an audio export carries is shown as a still picture; it has no quality to name or enlarge.
+                var still = _mpv.GetPropertyString("current-tracks/video/image") == "yes";
+                var width = still ? 0 : (int)(_mpv.GetPropertyDouble("video-params/w") ?? 0);
+                var height = still ? 0 : (int)(_mpv.GetPropertyDouble("video-params/h") ?? 0);
                 var named = _mpv.GetPropertyString("video-params/gamma") is "pq" or "hlg" ? 0 : Tuning.SuperResolutionLadder.Height(width, height);
                 Post(() =>
                 {
                     if (!_isLocal || !ReferenceEquals(_vm.Request, request))
                     {
                         return;
+                    }
+                    if (_vm.LocalQuality is null && width > 0 && height > 0)
+                    {
+                        _vm.LocalQuality = new AppQuality(0, PictureQualityName(width, height), false);
                     }
                     _vm.SuperResolutionSourceHeight = named;
                     if (_vm.SuperResolutionChoice != 0)
@@ -1316,7 +1327,24 @@ internal sealed class PlaybackController : IDisposable
         _vm.ApplyQualities(qualities);
     }
 
-    private static string PlayerQualityName(int qn, string fallback) => qn switch
+    private static string PlayerQualityName(int qn, string fallback) => KnownQualityName(qn) ?? fallback;
+
+    /// <summary>
+    /// The name a picture of <paramref name="width"/>×<paramref name="height"/> goes by among the qualities, for a
+    /// downloaded file whose record does not say which it was saved in.
+    /// </summary>
+    private static string PictureQualityName(int width, int height)
+    {
+        if (Tuning.SuperResolutionLadder.Height(width, height) is > 0 and var named)
+        {
+            return $"{named}P";
+        }
+        // Encoders round the sides up to whole blocks.
+        var shortSide = Math.Min(width, height);
+        return shortSide <= 2160 + 8 ? "4K" : shortSide <= 4320 + 8 ? "8K" : $"{shortSide}P";
+    }
+
+    private static string? KnownQualityName(int qn) => qn switch
     {
         Qn.K8 => "8K 超高清",
         Qn.DolbyVision => "杜比视界",
@@ -1332,7 +1360,7 @@ internal sealed class PlaybackController : IDisposable
         Qn.P480 => "480P 标清",
         Qn.P360 => "360P 流畅",
         Qn.P240 => "240P 极速",
-        _ => fallback,
+        _ => null,
     };
 
     #endregion

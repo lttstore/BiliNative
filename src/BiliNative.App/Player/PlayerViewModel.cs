@@ -132,6 +132,17 @@ public sealed partial class PlayerViewModel : ObservableObject
     [ObservableProperty]
     public partial int AutoQualityQn { get; set; }
 
+    /// <summary>A downloaded file is being played: it has the one quality it was saved in.</summary>
+    [ObservableProperty]
+    public partial bool IsPlayingLocalFile { get; set; }
+
+    /// <summary>
+    /// The quality the downloaded file being played was saved in, named from its download record or, without one,
+    /// from the size of its first frame; null until that is known, and for a file without a picture.
+    /// </summary>
+    [ObservableProperty]
+    public partial VideoQuality? LocalQuality { get; set; }
+
     /// <summary>
     /// The player's super resolution button is on: the quality menu lists the resolutions to enlarge to. Kept in
     /// the settings. Turning it off ends super resolution.
@@ -185,12 +196,18 @@ public sealed partial class PlayerViewModel : ObservableObject
     [ObservableProperty]
     public partial bool IsSwitchingSuperResolution { get; set; }
 
-    /// <summary>A quality of the video as it is, or 0 for 自动.</summary>
+    /// <summary>
+    /// A quality of the video as it is, or 0 for 自动. A downloaded file has its one quality, so the quality chosen
+    /// for streams stays as it is.
+    /// </summary>
     public void SelectQuality(int qn)
     {
         SuperResolutionChoice = 0;
         SuperResolutionTarget = 0;
-        QualityQn = qn;
+        if (!IsPlayingLocalFile)
+        {
+            QualityQn = qn;
+        }
     }
 
     /// <summary>
@@ -201,7 +218,10 @@ public sealed partial class PlayerViewModel : ObservableObject
     {
         SuperResolutionChoice = target;
         SuperResolutionTarget = target;
-        QualityQn = target > 0 ? SuperResolutionSourceQn : 0;
+        if (!IsPlayingLocalFile)
+        {
+            QualityQn = target > 0 ? SuperResolutionSourceQn : 0;
+        }
     }
 
     /// <summary>Ends super resolution where it does not work; the quality being played stays.</summary>

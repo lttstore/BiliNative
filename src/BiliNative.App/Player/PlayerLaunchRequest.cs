@@ -13,6 +13,9 @@ public sealed record PlayerLaunchRequest(string Bvid, long Cid = 0, string? Titl
     /// </summary>
     public string? LocalFile { get; init; }
 
+    /// <summary>Quality (qn) <see cref="LocalFile"/> was saved in; 0 when it is not known.</summary>
+    public int LocalQuality { get; init; }
+
     /// <summary>
     /// Where streamed playback of the requested part starts, in seconds; 0 leaves it to the position the account
     /// last watched the video to.

@@ -16,6 +16,9 @@ public sealed class DownloadTask : DownloadEntry
     /// <summary>Season or part this item belongs to inside a collection; null when the collection is not split.</summary>
     public string? TabName { get; init; }
 
+    /// <summary>Quality (qn) the item was saved in; 0 for audio and before the streams are resolved.</summary>
+    public int Quality { get; set; }
+
     /// <summary>Exported file of a completed item; null before completion.</summary>
     public string? FilePath
     {

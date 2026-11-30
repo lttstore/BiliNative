@@ -227,6 +227,8 @@ public sealed partial class PlayerControlsOverlay : UserControl
             case nameof(PlayerViewModel.QualityQn):
             case nameof(PlayerViewModel.AutoQualityQn):
             case nameof(PlayerViewModel.Detail):
+            case nameof(PlayerViewModel.IsPlayingLocalFile):
+            case nameof(PlayerViewModel.LocalQuality):
             case nameof(PlayerViewModel.IsSuperResolutionMenuOn):
             case nameof(PlayerViewModel.SuperResolutionTarget):
             case nameof(PlayerViewModel.SuperResolutionSourceHeight):
@@ -429,10 +431,11 @@ public sealed partial class PlayerControlsOverlay : UserControl
     {
         var vm = ViewModel!;
         QualityList.Children.Clear();
-        var qualities = vm.Detail?.Qualities ?? [];
+        var local = vm.IsPlayingLocalFile;
+        var qualities = ListedQualities(vm);
         var isVip = vm.Detail?.IsVipUser == true;
         var autoTarget = qualities.FirstOrDefault(q => q.Qn == vm.AutoQualityQn);
-        var current = qualities.FirstOrDefault(q => q.Qn == vm.QualityQn);
+        var current = local ? vm.LocalQuality : qualities.FirstOrDefault(q => q.Qn == vm.QualityQn);
 
         // The resolutions to enlarge to come first, highest on top like the qualities under them.
         var offered = Tuning.PlaybackTuning.SuperResolutionAdapter is not null;
@@ -448,7 +451,7 @@ public sealed partial class PlayerControlsOverlay : UserControl
         }
         foreach (var quality in qualities)
         {
-            QualityList.Children.Add(CreateQualityItem(quality.Description, quality.NeedVip, target == 0 && quality.Qn == vm.QualityQn, () =>
+            QualityList.Children.Add(CreateQualityItem(quality.Description, quality.NeedVip, target == 0 && quality == current, () =>
             {
                 if (quality.NeedVip && !isVip)
                 {
@@ -457,9 +460,13 @@ public sealed partial class PlayerControlsOverlay : UserControl
                 vm.SelectQuality(quality.Qn);
             }));
         }
-        var automatic = vm.QualityQn == 0 && target == 0;
-        var autoLabel = automatic && autoTarget is not null ? $"自动({autoTarget.Description})" : "自动";
-        QualityList.Children.Add(CreateQualityItem(autoLabel, false, automatic, () => vm.SelectQuality(0)));
+        // A downloaded file has nothing for the automatic mode to choose from.
+        if (!local)
+        {
+            var automatic = vm.QualityQn == 0 && target == 0;
+            var autoLabel = automatic && autoTarget is not null ? $"自动({autoTarget.Description})" : "自动";
+            QualityList.Children.Add(CreateQualityItem(autoLabel, false, automatic, () => vm.SelectQuality(0)));
+        }
         if (listed)
         {
             QualityList.Children.Add(CreateQualityItem(
@@ -480,6 +487,10 @@ public sealed partial class PlayerControlsOverlay : UserControl
             SuperResolutionButtonText.ClearValue(TextBlock.ForegroundProperty);
         }
     }
+
+    /// <summary>The qualities the menu lists: those of the stream, or the one a downloaded file was saved in.</summary>
+    private static IReadOnlyList<VideoQuality> ListedQualities(PlayerViewModel vm) =>
+        vm.IsPlayingLocalFile ? (vm.LocalQuality is { } saved ? [saved] : []) : vm.Detail?.Qualities ?? [];
 
     private void OnSuperResolutionButtonClick(object sender, RoutedEventArgs e)
     {
@@ -829,7 +840,7 @@ public sealed partial class PlayerControlsOverlay : UserControl
             DanmakuSettingHost.Visibility = full;
             InputBar.Visibility = full;
             DanmakuStyleHost.Visibility = full;
-            QualityHost.Visibility = miniLayout || ViewModel?.Detail is not { Qualities.Count: > 0 } ? Visibility.Collapsed : Visibility.Visible;
+            QualityHost.Visibility = miniLayout || ViewModel is not { } vm || ListedQualities(vm).Count == 0 ? Visibility.Collapsed : Visibility.Visible;
             SuperResolutionButton.Visibility = Tuning.PlaybackTuning.SuperResolutionAdapter is not null ? QualityHost.Visibility : Visibility.Collapsed;
             SpeedHost.Visibility = full;
             SubtitleHost.Visibility = full;

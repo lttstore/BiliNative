@@ -419,6 +419,7 @@ public sealed class LiveDownloadStore : ObservableObject, IDownloadStore
         task.LoadedSize = job.LoadedBytes;
         task.ErrorMessage = job.State == DownloadState.Error ? job.Error : null;
         task.FilePath = job.OutputPath;
+        task.Quality = job.ActualQuality;
         task.Status = job.State switch
         {
             DownloadState.Pending => DownloadStatus.Pending,
