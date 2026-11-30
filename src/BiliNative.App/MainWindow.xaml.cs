@@ -57,6 +57,10 @@ public sealed partial class MainWindow : Window
             {
                 SearchBox.EndEditing();
             }
+            else
+            {
+                Player.Tuning.PlaybackTuning.RefreshDriverSettings();
+            }
         };
 
         _ = new BiliMenu(

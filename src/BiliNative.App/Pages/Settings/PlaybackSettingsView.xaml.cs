@@ -83,12 +83,15 @@ public sealed partial class PlaybackSettingsView : UserControl
             Check(DecoderOptions, _settings.Decoder);
             Check(CacheOptions, _settings.CacheSize);
             DebandToggle.IsChecked = _settings.Deband;
-            var superResolution = PlaybackTuning.SupportsSuperResolution;
-            SuperResolutionToggle.IsEnabled = superResolution;
-            SuperResolutionToggle.IsChecked = superResolution && _settings.SuperResolution == PlaybackSettings.SuperResolutionRtx;
-            SuperResolutionNote.Text = superResolution
-                ? "开启后播放器控制栏出现「超分」按钮，按下后可以在清晰度里选择超分到更高的分辨率，由 NVIDIA RTX 显卡放大并修复压缩痕迹。需要在 NVIDIA App 的「RTX 视频增强」中开启超分辨率。"
-                : "需要 NVIDIA RTX 显卡，这台电脑上没有找到。";
+            var supported = PlaybackTuning.SupportsSuperResolution;
+            var usable = supported && PlaybackTuning.IsDriverSuperResolutionOn;
+            SuperResolutionToggle.IsEnabled = usable;
+            SuperResolutionToggle.IsChecked = usable && _settings.SuperResolution == PlaybackSettings.SuperResolutionRtx;
+            SuperResolutionNote.Text = !supported
+                ? "需要 NVIDIA RTX 显卡，这台电脑上没有找到。"
+                : !usable
+                    ? "需要先在 NVIDIA App 的「系统 → 视频」里打开 RTX 视频增强的「超分辨率」（或在 NVIDIA 控制面板的「调整视频图像设置」里勾选），打开后回到这里即可开启。"
+                    : "开启后播放器控制栏出现「超分」按钮，按下后可以在清晰度里选择超分到更高的分辨率，由 NVIDIA RTX 显卡放大并修复压缩痕迹。";
             PowerSaveToggle.IsChecked = _settings.PowerSaveOnBattery;
             QualityNote.Text = _settings.RenderQuality switch
             {

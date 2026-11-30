@@ -446,7 +446,15 @@ public sealed partial class PlayerWindow : Window
                 UpdateDisplayLimit();
             }
         };
-        Activated += (_, args) => Controls.SetWindowActive(args.WindowActivationState != WindowActivationState.Deactivated);
+        Activated += (_, args) =>
+        {
+            var active = args.WindowActivationState != WindowActivationState.Deactivated;
+            Controls.SetWindowActive(active);
+            if (active)
+            {
+                Tuning.PlaybackTuning.RefreshDriverSettings();
+            }
+        };
 
         var nonClient = InputNonClientPointerSource.GetForWindowId(AppWindow.Id);
         nonClient.PointerEntered += (_, _) => DispatcherQueue.TryEnqueue(() => SetPointerOverWindow(true));
