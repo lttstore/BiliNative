@@ -1040,10 +1040,9 @@
                             x:Name="SuperResolutionButton"
                             Margin="0,0,14,0"
                             Click="OnSuperResolutionButtonClick"
+                            Content="超分"
                             Style="{StaticResource PlayerCtrlTextButtonStyle}"
-                            Visibility="Collapsed">
-                            <TextBlock x:Name="SuperResolutionButtonText" Text="超分" />
-                        </Button>
+                            Visibility="Collapsed" />
 
                         <Grid
                             x:Name="QualityHost"
