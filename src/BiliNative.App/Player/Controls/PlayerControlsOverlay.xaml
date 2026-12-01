@@ -1036,13 +1036,19 @@
                         Grid.Column="2"
                         Orientation="Horizontal">
 
-                        <ToggleButton
-                            x:Name="SuperResolutionButton"
+                        <!--  The host takes the pointer while the button is unavailable, so that its tooltip still shows.  -->
+                        <Grid
+                            x:Name="SuperResolutionHost"
                             Margin="0,0,14,0"
-                            Click="OnSuperResolutionButtonClick"
-                            Content="超分"
-                            Style="{StaticResource PlayerCtrlTextToggleStyle}"
-                            Visibility="Collapsed" />
+                            VerticalAlignment="Top"
+                            Background="Transparent"
+                            Visibility="Collapsed">
+                            <ToggleButton
+                                x:Name="SuperResolutionButton"
+                                Click="OnSuperResolutionButtonClick"
+                                Content="超分"
+                                Style="{StaticResource PlayerCtrlTextToggleStyle}" />
+                        </Grid>
 
                         <Grid
                             x:Name="QualityHost"
@@ -1202,11 +1208,11 @@
                                         </Grid>
                                     </StackPanel>
 
-                                    <!--  Right column 286x256  -->
+                                    <!--  Right column 286x435  -->
                                     <StackPanel
                                         x:Name="SettingMore"
                                         Width="286"
-                                        Height="388"
+                                        Height="435"
                                         Padding="20,16"
                                         Spacing="12"
                                         Visibility="Collapsed">
@@ -1268,6 +1274,35 @@
                                                     GroupName="CodecMode"
                                                     Style="{StaticResource PlayerRadioStyle}"
                                                     Tag="3" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                        <StackPanel>
+                                            <Grid>
+                                                <TextBlock Style="{StaticResource SettingTitleStyle}" Text="性能模式" />
+                                                <TextBlock
+                                                    x:Name="EnergySaverText"
+                                                    HorizontalAlignment="Right"
+                                                    FontSize="12"
+                                                    Foreground="{StaticResource PlayerControlForegroundBrush}"
+                                                    Text="Windows 节能模式中"
+                                                    Visibility="Collapsed" />
+                                            </Grid>
+                                            <StackPanel x:Name="PerformanceOptions" Orientation="Horizontal">
+                                                <RadioButton
+                                                    Content="省电"
+                                                    GroupName="PerformanceMode"
+                                                    Style="{StaticResource PlayerRadioStyle}"
+                                                    Tag="power" />
+                                                <RadioButton
+                                                    Content="均衡"
+                                                    GroupName="PerformanceMode"
+                                                    Style="{StaticResource PlayerRadioStyle}"
+                                                    Tag="balanced" />
+                                                <RadioButton
+                                                    Content="高画质"
+                                                    GroupName="PerformanceMode"
+                                                    Style="{StaticResource PlayerRadioStyle}"
+                                                    Tag="high" />
                                             </StackPanel>
                                         </StackPanel>
                                         <StackPanel>

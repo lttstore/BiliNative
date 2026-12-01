@@ -206,7 +206,7 @@
         </Setter>
     </Style>
 
-    <!--  Text toggle on the control bar (超分): like PlayerCtrlTextButtonStyle, and pink while on, hover included.  -->
+    <!--  Text toggle on the control bar (超分): like PlayerCtrlTextButtonStyle, pink while on, hover included, and dimmed while unavailable.  -->
     <Style x:Key="PlayerCtrlTextToggleStyle" TargetType="ToggleButton">
         <Setter Property="controls:HandCursor.IsEnabled" Value="True" />
         <Setter Property="Height" Value="22" />
@@ -244,7 +244,11 @@
                                         <Setter Target="ContentPresenter.Foreground" Value="#FFFFFFFF" />
                                     </VisualState.Setters>
                                 </VisualState>
-                                <VisualState x:Name="Disabled" />
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="ContentPresenter.Foreground" Value="#66FFFFFF" />
+                                    </VisualState.Setters>
+                                </VisualState>
                                 <VisualState x:Name="Checked">
                                     <VisualState.Setters>
                                         <Setter Target="ContentPresenter.Foreground" Value="{StaticResource PlayerPrimaryBrush}" />
@@ -262,7 +266,7 @@
                                 </VisualState>
                                 <VisualState x:Name="CheckedDisabled">
                                     <VisualState.Setters>
-                                        <Setter Target="ContentPresenter.Foreground" Value="{StaticResource PlayerPrimaryBrush}" />
+                                        <Setter Target="ContentPresenter.Foreground" Value="#66FFFFFF" />
                                     </VisualState.Setters>
                                 </VisualState>
                             </VisualStateGroup>
@@ -398,6 +402,7 @@
                         Orientation="Horizontal"
                         Spacing="4">
                         <Grid
+                            x:Name="Mark"
                             Width="12"
                             Height="12"
                             VerticalAlignment="Center">
@@ -423,7 +428,12 @@
                                 <VisualState x:Name="Normal" />
                                 <VisualState x:Name="PointerOver" />
                                 <VisualState x:Name="Pressed" />
-                                <VisualState x:Name="Disabled" />
+                                <VisualState x:Name="Disabled">
+                                    <VisualState.Setters>
+                                        <Setter Target="Mark.Opacity" Value="0.4" />
+                                        <Setter Target="Label.Opacity" Value="0.4" />
+                                    </VisualState.Setters>
+                                </VisualState>
                             </VisualStateGroup>
                             <VisualStateGroup x:Name="CheckStates">
                                 <VisualState x:Name="Unchecked" />

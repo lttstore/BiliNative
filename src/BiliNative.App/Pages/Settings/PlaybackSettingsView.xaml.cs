@@ -5,7 +5,7 @@ using Microsoft.UI.Xaml.Controls;
 
 namespace BiliNative.App.Pages.Settings;
 
-/// <summary>The 播放与画质 tab of the settings page: rendering quality, HDR, decoding and cache.</summary>
+/// <summary>The 播放与画质 tab of the settings page: performance mode, picture quality, HDR, decoding and cache.</summary>
 public sealed partial class PlaybackSettingsView : UserControl
 {
     private readonly PlaybackSettings _settings = PlaybackTuning.Settings;
@@ -17,7 +17,8 @@ public sealed partial class PlaybackSettingsView : UserControl
 
         foreach (var (panel, apply) in new (Panel, Action<string>)[]
         {
-            (QualityOptions, v => _settings.RenderQuality = v),
+            (PerformanceOptions, v => _settings.PerformanceMode = v),
+            (BatteryPerformanceOptions, v => _settings.BatteryPerformanceMode = v),
             (HdrOptions, v => _settings.HdrMode = v),
             (DecoderOptions, v => _settings.Decoder = v),
             (CacheOptions, v => _settings.CacheSize = v),
@@ -73,12 +74,6 @@ public sealed partial class PlaybackSettingsView : UserControl
         SaveAndSync();
     }
 
-    private void OnPowerSaveToggleClick(object sender, RoutedEventArgs e)
-    {
-        _settings.PowerSaveOnBattery = PowerSaveToggle.IsChecked == true;
-        SaveAndSync();
-    }
-
     private void SaveAndSync()
     {
         PlaybackTuning.SaveAndApply();
@@ -90,7 +85,8 @@ public sealed partial class PlaybackSettingsView : UserControl
         _syncing = true;
         try
         {
-            Check(QualityOptions, _settings.RenderQuality);
+            Check(PerformanceOptions, _settings.PerformanceMode);
+            Check(BatteryPerformanceOptions, _settings.BatteryPerformanceMode);
             Check(HdrOptions, _settings.HdrMode);
             Check(DecoderOptions, _settings.Decoder);
             Check(CacheOptions, _settings.CacheSize);
@@ -108,20 +104,22 @@ public sealed partial class PlaybackSettingsView : UserControl
                 : !usable
                     ? "需要先在 NVIDIA App 的「系统 → 视频」里打开 RTX 视频增强的「超分辨率」（或在 NVIDIA 控制面板的「调整视频图像设置」里勾选），打开后回到这里即可开启。"
                     : "开启后播放器控制栏出现「超分」按钮，按下后可以在清晰度里选择超分到更高的分辨率，由 NVIDIA RTX 显卡放大并修复压缩痕迹。";
-            PowerSaveToggle.IsChecked = _settings.PowerSaveOnBattery;
-            QualityNote.Text = _settings.RenderQuality switch
-            {
-                PlaybackSettings.QualityPowerSaving => "最省电，画面略软。",
-                PlaybackSettings.QualityHigh => "更精细的缩放，显卡负担明显更重。",
-                _ => "默认，画质和功耗兼顾。",
-            };
-            PowerSavingNote.Visibility = PlaybackTuning.IsSavingPower ? Visibility.Visible : Visibility.Collapsed;
+            PerformanceStatusNote.Text = PlaybackTuning.IsEnergySaverOn
+                ? "Windows 节能模式已开启，当前按省电运行。"
+                : $"当前{(PlaybackTuning.IsOnBattery ? "使用电池" : "接通电源")}，按{ModeName(PlaybackTuning.PerformanceMode)}运行。";
         }
         finally
         {
             _syncing = false;
         }
     }
+
+    private static string ModeName(string mode) => mode switch
+    {
+        PlaybackSettings.ModePowerSaving => "省电",
+        PlaybackSettings.ModeHigh => "高画质",
+        _ => "均衡",
+    };
 
     private static void Check(Panel options, string value)
     {

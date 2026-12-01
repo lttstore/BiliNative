@@ -16,13 +16,17 @@ internal static partial class PlaybackTuning
     public static bool IsDriverSuperResolutionOn => _driverSuperResolution ??= GraphicsAdapters.IsVideoSuperResolutionOn();
 
     /// <summary>
-    /// The adapter a player with super resolution renders on; null while the setting is off, the computer has no
-    /// such adapter or its driver does not enlarge with it, or rendering saves power. Read on the UI thread.
+    /// Whether the player has a super resolution button: the setting is on, the computer has the adapter and its
+    /// driver enlarges with it. The button is unavailable while 省电 is in effect. Read on the UI thread.
     /// </summary>
-    public static string? SuperResolutionAdapter =>
-        Settings.SuperResolution == PlaybackSettings.SuperResolutionRtx && !IsSavingPower && IsDriverSuperResolutionOn
-            ? GraphicsAdapters.Rtx
-            : null;
+    public static bool IsSuperResolutionOffered =>
+        Settings.SuperResolution == PlaybackSettings.SuperResolutionRtx && SupportsSuperResolution && IsDriverSuperResolutionOn;
+
+    /// <summary>
+    /// The adapter a player with super resolution renders on; null while it is not offered (see
+    /// <see cref="IsSuperResolutionOffered"/>) or 省电 is in effect. Read on the UI thread.
+    /// </summary>
+    public static string? SuperResolutionAdapter => IsSuperResolutionOffered && !IsSavingPower ? GraphicsAdapters.Rtx : null;
 
     /// <summary>
     /// Reads the driver's settings again and brings the open players and pages in line when they changed. Called on

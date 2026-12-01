@@ -19,6 +19,10 @@ namespace BiliNative.App.Player.Controls;
 public sealed partial class PlayerControlsOverlay : UserControl
 {
     private const double FullDanmakuBarMinWidth = 800;
+
+    /// <summary>Tooltip of the controls that 省电 turns off.</summary>
+    private const string PowerSavingUnavailable = "在省电模式下已禁用";
+
     private static readonly TimeSpan DefaultToastDuration = TimeSpan.FromSeconds(2);
 
     private readonly DispatcherQueueTimer _hideTimer;
@@ -114,11 +118,14 @@ public sealed partial class PlayerControlsOverlay : UserControl
         Loaded += (_, _) =>
         {
             PlaybackTuning.Changed += SyncPicture;
+            PlaybackTuning.Changed += SyncPerformanceMode;
             SyncPicture();
+            SyncPerformanceMode();
         };
         Unloaded += (_, _) =>
         {
             PlaybackTuning.Changed -= SyncPicture;
+            PlaybackTuning.Changed -= SyncPerformanceMode;
             FlushPictureSettings();
         };
 
@@ -130,6 +137,16 @@ public sealed partial class PlayerControlsOverlay : UserControl
             {
                 radio.Checked += (s, _) => SetViewModel(vm => apply(vm, int.Parse((string)((RadioButton)s).Tag)));
             }
+        }
+        foreach (var radio in PerformanceOptions.Children.OfType<RadioButton>())
+        {
+            radio.Checked += (s, _) =>
+            {
+                if (!_syncing)
+                {
+                    PlaybackTuning.SetPerformanceMode((string)((RadioButton)s).Tag);
+                }
+            };
         }
 
         BuildSpeedMenu();
@@ -346,6 +363,25 @@ public sealed partial class PlayerControlsOverlay : UserControl
         static string FormatPicture(int value) => value > 0 ? $"+{value}" : value.ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 
+    /// <summary>
+    /// Shows the 性能模式 in effect. A choice applies to the power source the computer runs on; while Windows' energy
+    /// saver holds every player at 省电 there is nothing to choose.
+    /// </summary>
+    private void SyncPerformanceMode()
+    {
+        var energySaver = PlaybackTuning.IsEnergySaverOn;
+        var mode = PlaybackTuning.PerformanceMode;
+        var syncing = _syncing;
+        _syncing = true;
+        foreach (var radio in PerformanceOptions.Children.OfType<RadioButton>())
+        {
+            radio.IsChecked = (string)radio.Tag == mode;
+            radio.IsEnabled = !energySaver;
+        }
+        _syncing = syncing;
+        EnergySaverText.Visibility = energySaver ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     /// <summary>Applies a slider change to every open player at once and writes the settings once the slider rests.</summary>
     private void OnPictureSliderChanged(Action<PlaybackSettings> apply)
     {
@@ -477,8 +513,21 @@ public sealed partial class PlayerControlsOverlay : UserControl
             : target == Tuning.SuperResolutionLadder.NextTier ? "自动超分"
             : current is null ? "自动" : current.Description.Split(' ')[0];
         QualityHost.Visibility = !_miniLayout && qualities.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-        SuperResolutionButton.Visibility = offered ? QualityHost.Visibility : Visibility.Collapsed;
+        SyncSuperResolutionButton();
         SuperResolutionButton.IsChecked = vm.IsSuperResolutionMenuOn;
+    }
+
+    /// <summary>
+    /// Shows the super resolution button next to the quality while it is offered, dimmed and with the reason in its
+    /// tooltip while 省电 is in effect.
+    /// </summary>
+    private void SyncSuperResolutionButton()
+    {
+        SuperResolutionHost.Visibility = PlaybackTuning.IsSuperResolutionOffered ? QualityHost.Visibility : Visibility.Collapsed;
+        var available = !PlaybackTuning.IsSavingPower;
+        SuperResolutionButton.IsEnabled = available;
+        SuperResolutionButton.IsHitTestVisible = available;
+        BiliNative.App.Controls.BiliToolTip.SetText(SuperResolutionHost, available ? null : PowerSavingUnavailable);
     }
 
     /// <summary>The qualities the menu lists: those of the stream, or the one a downloaded file was saved in.</summary>
@@ -834,7 +883,7 @@ public sealed partial class PlayerControlsOverlay : UserControl
             InputBar.Visibility = full;
             DanmakuStyleHost.Visibility = full;
             QualityHost.Visibility = miniLayout || ViewModel is not { } vm || ListedQualities(vm).Count == 0 ? Visibility.Collapsed : Visibility.Visible;
-            SuperResolutionButton.Visibility = Tuning.PlaybackTuning.SuperResolutionAdapter is not null ? QualityHost.Visibility : Visibility.Collapsed;
+            SyncSuperResolutionButton();
             SpeedHost.Visibility = full;
             SubtitleHost.Visibility = full;
             SettingHost.Visibility = full;

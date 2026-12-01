@@ -313,6 +313,8 @@ internal static partial class OfflineChecks
         var avoiding = QualityLadder.Candidates(playUrl, [VideoCodec.Avc, VideoCodec.Hevc, VideoCodec.Av1], c => c is { Qn: VideoQuality.K4, CodecId: VideoCodec.Avc });
         Check(avoiding[0] is { Qn: VideoQuality.K4, CodecId: VideoCodec.Hevc }, "a codec the machine failed gives way to the next one of the tier");
         Check(QualityLadder.Candidates(playUrl, [VideoCodec.Avc], _ => true).Single().Qn == VideoQuality.P1080, "with everything avoided the lightest stream remains");
+        var saving = QualityLadder.Candidates(playUrl, [VideoCodec.Avc, VideoCodec.Hevc, VideoCodec.Av1], c => !QualityLadder.SuitsPowerSaving(c));
+        Check(saving.Select(c => c.Qn).SequenceEqual([VideoQuality.P1080]), "saving power: neither 4K nor 60 fps is chosen");
     }
 
     private static DashStream Video(int id, int codec, int width, int height, string frameRate, long bandwidth) => new()

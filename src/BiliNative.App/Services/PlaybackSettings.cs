@@ -5,9 +5,9 @@ namespace BiliNative.App.Services;
 /// <summary>Playback preferences kept in settings.json. String choices are stored as the lowercase names below.</summary>
 internal sealed class PlaybackSettings
 {
-    public const string QualityPowerSaving = "power";
-    public const string QualityBalanced = "balanced";
-    public const string QualityHigh = "high";
+    public const string ModePowerSaving = "power";
+    public const string ModeBalanced = "balanced";
+    public const string ModeHigh = "high";
 
     public const string HdrAuto = "auto";
     public const string HdrToSdr = "sdr";
@@ -33,14 +33,27 @@ internal sealed class PlaybackSettings
     /// <summary>What the automatic quality favours: 0 = frame rate first … 4 = resolution first.</summary>
     public int AutoQualityPreference { get; set; } = QualityLadder.DefaultPreference;
 
-    /// <summary>画质档位: how much work the renderer spends on scaling and conversion.</summary>
-    public string RenderQuality { get; set; } = QualityBalanced;
+    /// <summary>
+    /// 性能模式 while the computer runs on its charger. The mode sets how much work the renderer spends on scaling
+    /// and conversion; 省电 also turns off debanding, super resolution and the automatic quality's 60 fps and 4K
+    /// streams. Windows' energy saver runs everything in 省电 whatever is chosen.
+    /// </summary>
+    public string PerformanceMode { get; set; } = ModeBalanced;
+
+    /// <summary>性能模式 while the computer runs on battery.</summary>
+    public string BatteryPerformanceMode { get; set; } = ModePowerSaving;
+
+    /// <summary>Earlier name of <see cref="PerformanceMode"/>, read once to carry an older settings file over.</summary>
+    public string? RenderQuality { get; set; }
+
+    /// <summary>
+    /// Earlier switch that dropped to 省电 on battery, read once to carry an older settings file over: off, the
+    /// battery keeps the mode chosen for the charger.
+    /// </summary>
+    public bool? PowerSaveOnBattery { get; set; }
 
     /// <summary>去色带: smooths the banding that low bit rates leave in gradients and dark scenes.</summary>
     public bool Deband { get; set; } = true;
-
-    /// <summary>While the computer runs on battery, rendering drops to the power saving tier and costly processing is off.</summary>
-    public bool PowerSaveOnBattery { get; set; } = true;
 
     /// <summary>HDR 显示方式: HDR output when the display is in HDR mode, or always mapped to SDR.</summary>
     public string HdrMode { get; set; } = HdrAuto;
@@ -94,7 +107,15 @@ internal sealed class PlaybackSettings
     internal void Normalize()
     {
         AutoQualityPreference = QualityLadder.ClampPreference(AutoQualityPreference);
-        RenderQuality = RenderQuality is QualityPowerSaving or QualityBalanced or QualityHigh ? RenderQuality : QualityBalanced;
+        if (RenderQuality is not null)
+        {
+            PerformanceMode = RenderQuality;
+            BatteryPerformanceMode = PowerSaveOnBattery == false ? RenderQuality : ModePowerSaving;
+            RenderQuality = null;
+        }
+        PowerSaveOnBattery = null;
+        PerformanceMode = IsMode(PerformanceMode) ? PerformanceMode : ModeBalanced;
+        BatteryPerformanceMode = IsMode(BatteryPerformanceMode) ? BatteryPerformanceMode : ModePowerSaving;
         HdrMode = HdrMode is HdrAuto or HdrToSdr ? HdrMode : HdrAuto;
         SuperResolution = SuperResolution is SuperResolutionOff or SuperResolutionRtx ? SuperResolution : SuperResolutionOff;
         SuperResolutionChoice = SuperResolutionChoice is > 0 or -1 ? SuperResolutionChoice : 0;
@@ -107,4 +128,6 @@ internal sealed class PlaybackSettings
         Contrast = Math.Clamp(Contrast, -PictureRange, PictureRange);
         Saturation = Math.Clamp(Saturation, -PictureRange, PictureRange);
     }
+
+    public static bool IsMode(string? value) => value is ModePowerSaving or ModeBalanced or ModeHigh;
 }

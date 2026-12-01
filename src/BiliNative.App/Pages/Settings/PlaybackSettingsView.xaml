@@ -49,25 +49,41 @@
     </UserControl.Resources>
 
     <StackPanel>
+        <!--  Performance mode  -->
+        <TextBlock Style="{StaticResource SectionTitleStyle}" Text="性能模式" />
+        <Border Style="{StaticResource CardStyle}">
+            <StackPanel>
+                <StackPanel Margin="0" Style="{StaticResource FieldRowStyle}">
+                    <TextBlock Style="{StaticResource FieldLabelStyle}" Text="接通电源时" />
+                    <StackPanel x:Name="PerformanceOptions" Orientation="Horizontal" Spacing="24">
+                        <RadioButton Content="省电" GroupName="PerformanceMode" Style="{StaticResource SettingsRadioStyle}" Tag="power" />
+                        <RadioButton Content="均衡" GroupName="PerformanceMode" Style="{StaticResource SettingsRadioStyle}" Tag="balanced" />
+                        <RadioButton Content="高画质" GroupName="PerformanceMode" Style="{StaticResource SettingsRadioStyle}" Tag="high" />
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel Style="{StaticResource FieldRowStyle}">
+                    <TextBlock Style="{StaticResource FieldLabelStyle}" Text="使用电池时" />
+                    <StackPanel x:Name="BatteryPerformanceOptions" Orientation="Horizontal" Spacing="24">
+                        <RadioButton Content="省电" GroupName="BatteryPerformanceMode" Style="{StaticResource SettingsRadioStyle}" Tag="power" />
+                        <RadioButton Content="均衡" GroupName="BatteryPerformanceMode" Style="{StaticResource SettingsRadioStyle}" Tag="balanced" />
+                        <RadioButton Content="高画质" GroupName="BatteryPerformanceMode" Style="{StaticResource SettingsRadioStyle}" Tag="high" />
+                    </StackPanel>
+                </StackPanel>
+                <TextBlock
+                    Margin="100,10,0,0"
+                    Style="{StaticResource NoteStyle}"
+                    Text="省电：画面缩放从简，关闭去色带，停用超分辨率，自动画质最高 1080P 且不选 60 帧。均衡：画质和功耗兼顾。高画质：缩放更精细，显卡负担明显更重。Windows 开启节能模式时一律按省电运行。播放器的「更多播放设置」里也可以切换当前电源下的模式。" />
+                <TextBlock
+                    x:Name="PerformanceStatusNote"
+                    Margin="100,6,0,0"
+                    Style="{StaticResource NoteStyle}" />
+            </StackPanel>
+        </Border>
+
         <!--  Quality  -->
         <TextBlock Style="{StaticResource SectionTitleStyle}" Text="画质" />
         <Border Style="{StaticResource CardStyle}">
             <StackPanel>
-                <StackPanel Margin="0" Style="{StaticResource FieldRowStyle}">
-                    <TextBlock Style="{StaticResource FieldLabelStyle}" Text="画质档位" />
-                    <StackPanel x:Name="QualityOptions" Orientation="Horizontal" Spacing="24">
-                        <RadioButton Content="省电" GroupName="PlaybackQuality" Style="{StaticResource SettingsRadioStyle}" Tag="power" />
-                        <RadioButton Content="均衡" GroupName="PlaybackQuality" Style="{StaticResource SettingsRadioStyle}" Tag="balanced" />
-                        <RadioButton Content="高画质" GroupName="PlaybackQuality" Style="{StaticResource SettingsRadioStyle}" Tag="high" />
-                    </StackPanel>
-                </StackPanel>
-                <TextBlock
-                    x:Name="QualityNote"
-                    Margin="100,10,0,0"
-                    Style="{StaticResource NoteStyle}" />
-
-                <Border Style="{StaticResource DividerStyle}" />
-
                 <CheckBox
                     x:Name="DebandToggle"
                     Click="OnDebandToggleClick"
@@ -110,23 +126,6 @@
                     Margin="48,6,0,0"
                     Style="{StaticResource NoteStyle}"
                     Text="播放器最小化或被其他窗口挡住时不暂停超分，切回时不再卡顿；显卡始终保持高负载，可能拖慢其他程序。" />
-
-                <CheckBox
-                    x:Name="PowerSaveToggle"
-                    Margin="0,16,0,0"
-                    Click="OnPowerSaveToggleClick"
-                    Content="使用电池时自动省电"
-                    Style="{StaticResource BiliCheckBoxStyle}" />
-                <TextBlock
-                    Margin="24,6,0,0"
-                    Style="{StaticResource NoteStyle}"
-                    Text="使用电池时自动切换为省电档位，关闭去色带并停用超分辨率，接通电源后恢复。" />
-                <TextBlock
-                    x:Name="PowerSavingNote"
-                    Margin="24,6,0,0"
-                    Style="{StaticResource NoteStyle}"
-                    Text="正在使用电池，已临时切换为省电。"
-                    Visibility="Collapsed" />
             </StackPanel>
         </Border>
 

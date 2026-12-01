@@ -191,6 +191,9 @@ internal sealed class PlaybackController : IDisposable
     private bool _syncing;
     private bool _loaded;
 
+    /// <summary>Whether 省电 was in effect when the automatic mode's streams were last built.</summary>
+    private bool _savingPower = Tuning.PlaybackTuning.IsSavingPower;
+
     /// <summary>The 音量均衡 filter mpv's audio chain holds, as given to <c>af add</c>; null when there is none.</summary>
     private string? _balanceFilter;
 
@@ -275,6 +278,7 @@ internal sealed class PlaybackController : IDisposable
         _mpv.SetMute(vm.IsMuted);
 
         vm.PropertyChanged += OnViewModelChanged;
+        Tuning.PlaybackTuning.Changed += OnTuningChanged;
         vm.SeekRequested += seconds =>
         {
             if (_loaded)
@@ -1413,9 +1417,43 @@ internal sealed class PlaybackController : IDisposable
 
     #region Automatic quality
 
-    /// <summary>The streams the automatic mode may choose, leaving out what this machine failed to decode recently.</summary>
-    private List<QualityCandidate> BuildAutoCandidates(PlayUrlInfo playUrl) =>
-        QualityLadder.Candidates(playUrl, CodecOrder(), AutoQualityStore.Current.IsAvoided);
+    /// <summary>
+    /// The streams the automatic mode may choose, leaving out what this machine failed to decode recently and,
+    /// while 省电 is in effect, 60 fps and anything above 1080P.
+    /// </summary>
+    private List<QualityCandidate> BuildAutoCandidates(PlayUrlInfo playUrl)
+    {
+        var store = AutoQualityStore.Current;
+        return Tuning.PlaybackTuning.IsSavingPower
+            ? QualityLadder.Candidates(playUrl, CodecOrder(), c => store.IsAvoided(c) || !QualityLadder.SuitsPowerSaving(c))
+            : QualityLadder.Candidates(playUrl, CodecOrder(), store.IsAvoided);
+    }
+
+    /// <summary>
+    /// Follows 省电 coming into effect or ending while a video plays on 自动: a stream 省电 leaves out gives way to
+    /// the best that remains at once, and once 省电 ends the automatic mode may step up again as usual.
+    /// </summary>
+    private void OnTuningChanged()
+    {
+        var saving = Tuning.PlaybackTuning.IsSavingPower;
+        if (saving == _savingPower)
+        {
+            return;
+        }
+        _savingPower = saving;
+        if (_isLocal || !_loaded || _vm.QualityQn != 0 || _playUrl is not { Videos.Count: > 0 } playUrl)
+        {
+            return;
+        }
+        var candidates = _auto.Candidates = BuildAutoCandidates(playUrl);
+        if (!saving || _auto.Current is not { } current || candidates.Any(c => c.Qn == current.Qn) ||
+            _switch is not null || ReloadPending(Environment.TickCount64) ||
+            QualityLadder.Best(candidates, _vm.AutoQualityPreference) is not { } target)
+        {
+            return;
+        }
+        ApplyAutoSwitch(target, "power saving", device: false);
+    }
 
     /// <summary>
     /// With the quality on 自动, chooses the stream to start a video with from the throughput measured at earlier
@@ -2109,6 +2147,7 @@ internal sealed class PlaybackController : IDisposable
 
     public void Dispose()
     {
+        Tuning.PlaybackTuning.Changed -= OnTuningChanged;
         AbortSwitch();
         _bridge?.Dispose();
     }

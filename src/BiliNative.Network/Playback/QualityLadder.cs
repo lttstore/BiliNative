@@ -77,6 +77,17 @@ public static class QualityLadder
     /// <summary>True when the automatic mode may choose the tier.</summary>
     public static bool IsAutomatic(int qn) => Find(qn) is { Automatic: true };
 
+    /// <summary>
+    /// True when the automatic mode may choose the stream while the app saves power: no more than 1080P and below
+    /// 60 fps, so that decoding and drawing it stays light.
+    /// </summary>
+    public static bool SuitsPowerSaving(QualityCandidate candidate)
+    {
+        ArgumentNullException.ThrowIfNull(candidate);
+        var height = Find(candidate.Qn)?.Height ?? Math.Sqrt(candidate.Pixels * 9.0 / 16);
+        return candidate.Fps < 50 && height <= 1080;
+    }
+
     /// <summary>Rank of a stream under <paramref name="preference"/>; higher is better.</summary>
     public static double Score(QualityCandidate candidate, int preference)
     {
