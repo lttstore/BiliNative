@@ -22,6 +22,9 @@ public static class BiliToolTip
     private static readonly TimeSpan InitialDelay = TimeSpan.FromMilliseconds(400);
     // Moving straight from one tooltip owner to the next opens the next tooltip without the hover delay.
     private static readonly TimeSpan BetweenShowWindow = TimeSpan.FromMilliseconds(500);
+    // A leave closes the tooltip only when the pointer does not come back within this time: WinUI can report a
+    // leave right followed by an enter while the pointer rests on the owner, which would make the tooltip blink.
+    private static readonly TimeSpan LeaveDelay = TimeSpan.FromMilliseconds(100);
     private const double PointerGapAbove = 12;
     private const double PointerGapBelow = 24;
     private const double EdgeMargin = 4;
@@ -33,6 +36,8 @@ public static class BiliToolTip
         "IsHooked", typeof(bool), typeof(BiliToolTip), new PropertyMetadata(false));
 
     private static DispatcherQueueTimer? s_timer;
+    private static DispatcherQueueTimer? s_leaveTimer;
+    private static FrameworkElement? s_leaving;
     private static FrameworkElement? s_pending;
     private static Point s_pointer;
     private static FrameworkElement? s_owner;
@@ -81,6 +86,11 @@ public static class BiliToolTip
     private static void OnPointerEntered(object sender, PointerRoutedEventArgs e)
     {
         var element = (FrameworkElement)sender;
+        if (s_leaving == element)
+        {
+            s_leaveTimer?.Stop();
+            s_leaving = null;
+        }
         if (e.Pointer.PointerDeviceType == Microsoft.UI.Input.PointerDeviceType.Touch || string.IsNullOrEmpty(GetText(element)))
         {
             return;
@@ -108,7 +118,18 @@ public static class BiliToolTip
         }
     }
 
-    private static void OnPointerLeft(object sender, PointerRoutedEventArgs e) => Dismiss((FrameworkElement)sender);
+    private static void OnPointerLeft(object sender, PointerRoutedEventArgs e)
+    {
+        var element = (FrameworkElement)sender;
+        if (s_owner != element && s_pending != element)
+        {
+            return;
+        }
+        s_leaving = element;
+        var timer = s_leaveTimer ??= CreateLeaveTimer(element.DispatcherQueue);
+        timer.Stop();
+        timer.Start();
+    }
 
     private static void OnPointerPressed(object sender, PointerRoutedEventArgs e) => Dismiss((FrameworkElement)sender);
 
@@ -123,6 +144,23 @@ public static class BiliToolTip
         {
             Close();
         }
+    }
+
+    private static DispatcherQueueTimer CreateLeaveTimer(DispatcherQueue queue)
+    {
+        var timer = queue.CreateTimer();
+        timer.IsRepeating = false;
+        timer.Interval = LeaveDelay;
+        timer.Tick += (_, _) =>
+        {
+            var element = s_leaving;
+            s_leaving = null;
+            if (element is not null)
+            {
+                Dismiss(element);
+            }
+        };
+        return timer;
     }
 
     private static DispatcherQueueTimer CreateTimer(DispatcherQueue queue)

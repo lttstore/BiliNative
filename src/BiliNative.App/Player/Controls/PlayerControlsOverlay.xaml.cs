@@ -31,6 +31,7 @@ public sealed partial class PlayerControlsOverlay : UserControl
     private readonly DispatcherQueueTimer _qualityNoticeTimer;
     private readonly DispatcherQueueTimer _osdTimer;
     private readonly DispatcherQueueTimer _pictureSaveTimer;
+    private readonly DispatcherQueueTimer _controlLeaveTimer;
     private bool _pictureUnsaved;
     private static readonly TimeSpan OsdDuration = TimeSpan.FromMilliseconds(1500);
     private const double OsdBottomRatio = 0.15;
@@ -41,6 +42,13 @@ public sealed partial class PlayerControlsOverlay : UserControl
 
     /// <summary>Time a hover popup stays after the pointer left its host; re-entering the host keeps it open.</summary>
     private static readonly TimeSpan PopupCloseDelay = TimeSpan.FromMilliseconds(250);
+
+    /// <summary>
+    /// Time the pointer has to stay off the control bar before its popups close. WinUI can report the pointer
+    /// leaving and right away entering again while it rests on the bar, which happens about every half second
+    /// over the player; closing at once would drop the popup under the pointer.
+    /// </summary>
+    private static readonly TimeSpan ControlLeaveDelay = TimeSpan.FromMilliseconds(100);
 
     /// <summary>Taps on a popup trigger closer together than this count as one (milliseconds).</summary>
     private const int PopupToggleInterval = 250;
@@ -67,6 +75,16 @@ public sealed partial class PlayerControlsOverlay : UserControl
         _hideTimer = queue.CreateTimer();
         _hideTimer.IsRepeating = false;
         _hideTimer.Tick += (_, _) => HideIfIdle();
+        _controlLeaveTimer = queue.CreateTimer();
+        _controlLeaveTimer.IsRepeating = false;
+        _controlLeaveTimer.Interval = ControlLeaveDelay;
+        _controlLeaveTimer.Tick += (_, _) =>
+        {
+            if (!_pointerOverControls)
+            {
+                CloseAllPopups(keepPinned: true);
+            }
+        };
         _toastTimer = queue.CreateTimer();
         _toastTimer.IsRepeating = false;
         _toastTimer.Tick += (_, _) => HideToast();
@@ -89,7 +107,8 @@ public sealed partial class PlayerControlsOverlay : UserControl
         RegisterHoverPopup(SpeedHost, SpeedPopup, SpeedBridge, KeepPointerOver(SpeedButton), pinOnTap: true);
         RegisterHoverPopup(FrameRateHost, FrameRatePopup, FrameRateBridge, hovered => VisualStateManager.GoToState(
                 FrameRateButton,
-                FrameRateButton.IsChecked == true ? hovered ? "CheckedPointerOver" : "Checked" : hovered ? "PointerOver" : "Normal",
+                (FrameRateButton.IsChecked == true ? "Checked" : string.Empty) +
+                    (!FrameRateButton.IsEnabled ? "Disabled" : hovered ? "PointerOver" : FrameRateButton.IsChecked == true ? string.Empty : "Normal"),
                 true),
             pinOnTap: true, canOpen: () => FrameRateButton.IsEnabled);
         RegisterHoverPopup(SubtitleHost, SubtitlePopup, SubtitleBridge, KeepPointerOver(SubtitleButton), pinOnTap: true);
@@ -1159,6 +1178,7 @@ public sealed partial class PlayerControlsOverlay : UserControl
     private void OnControlPointerEntered(object sender, PointerRoutedEventArgs e)
     {
         _pointerOverControls = true;
+        _controlLeaveTimer.Stop();
         _hideTimer.Stop();
         ShowControls();
     }
@@ -1166,7 +1186,7 @@ public sealed partial class PlayerControlsOverlay : UserControl
     private void OnControlPointerExited(object sender, PointerRoutedEventArgs e)
     {
         _pointerOverControls = false;
-        CloseAllPopups(keepPinned: true);
+        _controlLeaveTimer.Start();
         RestartHideTimer(3000);
     }
 
