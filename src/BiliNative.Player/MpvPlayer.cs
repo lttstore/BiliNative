@@ -213,10 +213,12 @@ public sealed class MpvPlayer : IDisposable
         yield return O("audio-file-auto", "no");
         yield return O("sub-auto", "no");
 
-        // Rendering: D3D11 with zero-copy hardware decoding, software fallback.
+        // Rendering: D3D11 with zero-copy hardware decoding, software fallback. The context follows the API, so that
+        // changing gpu-api alone moves a playing player to another one (Vulkan for frame interpolation): each
+        // option set while playing replaces the renderer at once, and a context that does not match fails it.
         yield return O("vo", "gpu-next");
         yield return O("gpu-api", "d3d11");
-        yield return O("gpu-context", "d3d11");
+        yield return O("gpu-context", "auto");
         yield return O("hwdec", "d3d11va,auto-safe");
 
         // Never drop frames in the VO. Some drivers (AMD integrated GPUs on high-refresh panels) report present

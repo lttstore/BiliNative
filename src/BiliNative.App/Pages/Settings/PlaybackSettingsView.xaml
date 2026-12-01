@@ -126,6 +126,17 @@
                     Margin="48,6,0,0"
                     Style="{StaticResource NoteStyle}"
                     Text="播放器最小化或被其他窗口挡住时不暂停超分，切回时不再卡顿；显卡始终保持高负载，可能拖慢其他程序。" />
+
+                <CheckBox
+                    x:Name="FrameInterpolationToggle"
+                    Margin="0,16,0,0"
+                    Click="OnFrameInterpolationToggleClick"
+                    Content="插帧"
+                    Style="{StaticResource BiliCheckBoxStyle}" />
+                <TextBlock
+                    x:Name="FrameInterpolationNote"
+                    Margin="24,6,0,0"
+                    Style="{StaticResource NoteStyle}" />
             </StackPanel>
         </Border>
 

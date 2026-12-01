@@ -1036,6 +1036,50 @@
                         Grid.Column="2"
                         Orientation="Horizontal">
 
+                        <!--
+                            插帧: opens upwards into the frame rates and 关. The host takes the pointer while the button is
+                            unavailable, so that its tooltip still shows; the panel inside the popup unfolds from the bottom.
+                        -->
+                        <Grid
+                            x:Name="FrameRateHost"
+                            Height="22"
+                            Margin="0,0,14,0"
+                            VerticalAlignment="Top"
+                            Background="Transparent"
+                            Visibility="Collapsed">
+                            <Rectangle
+                                x:Name="FrameRateBridge"
+                                Width="70"
+                                Height="20"
+                                Margin="-100,-100,-100,21"
+                                VerticalAlignment="Bottom"
+                                Fill="Transparent"
+                                Visibility="Collapsed" />
+                            <ToggleButton
+                                x:Name="FrameRateButton"
+                                Click="OnFrameRateButtonClick"
+                                Content="插帧"
+                                Style="{StaticResource PlayerCtrlTextToggleStyle}" />
+                            <Border
+                                x:Name="FrameRatePopup"
+                                Width="70"
+                                Margin="-200,-600,-200,41"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Bottom"
+                                Visibility="Collapsed">
+                                <Border
+                                    x:Name="FrameRatePanel"
+                                    Background="{StaticResource PlayerPopupBrush}"
+                                    CornerRadius="2"
+                                    RenderTransformOrigin="0.5,1">
+                                    <Border.RenderTransform>
+                                        <ScaleTransform x:Name="FrameRateScale" />
+                                    </Border.RenderTransform>
+                                    <StackPanel x:Name="FrameRateList" />
+                                </Border>
+                            </Border>
+                        </Grid>
+
                         <!--  The host takes the pointer while the button is unavailable, so that its tooltip still shows.  -->
                         <Grid
                             x:Name="SuperResolutionHost"

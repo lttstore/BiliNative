@@ -398,7 +398,7 @@ internal static partial class FrcProbe
     }
 
     /// <summary>A small always-on-top pop-up that never takes focus, owned by a message-pump thread.</summary>
-    private sealed class ProbeWindow : IDisposable
+    internal sealed class ProbeWindow : IDisposable
     {
         private const uint WmClose = 0x0010;
         private const uint WmQuit = 0x0012;

@@ -292,7 +292,15 @@ internal sealed class SuperResolution : IDisposable
             }
             try
             {
-                _player.SetProperty("d3d11-adapter", adapter ?? string.Empty);
+                lock (PlaybackTuning.RendererChange)
+                {
+                    // Setting the adapter replaces the renderer even when it stays the same; frame interpolation
+                    // may already have gone back to the default one.
+                    if (_player.GetPropertyString("d3d11-adapter") != (adapter ?? string.Empty))
+                    {
+                        _player.SetProperty("d3d11-adapter", adapter ?? string.Empty);
+                    }
+                }
             }
             finally
             {

@@ -15,6 +15,12 @@ internal static partial class PlaybackTuning
 
     public static PlaybackSettings Settings => AppSettings.Current.Playback;
 
+    /// <summary>
+    /// Held while super resolution or frame interpolation replaces a player's renderer, so that the two never
+    /// replace it at once: each replacement takes the renderer down and up again.
+    /// </summary>
+    public static readonly Lock RendererChange = new();
+
     /// <summary>Saves the settings and brings every open player in line with them.</summary>
     public static void SaveAndApply()
     {

@@ -8,6 +8,11 @@ namespace BiliNative.App.Services;
 /// Frame-rate overlays (RivaTuner Statistics Server, shipped with MSI Afterburner) inject this way and hook the
 /// swap chain's Present. On laptops with a sleeping discrete GPU the hook's periodic GPU queries block Present for
 /// 100–400 ms every few seconds, which shows as stutter in the video.
+/// <para>
+/// The same overlays, and those of Steam, Epic and OBS, also register implicit Vulkan layers, which the Vulkan
+/// loader puts into every Vulkan instance of the process: the renderer frame interpolation runs on, and the
+/// look for an adapter that supports it. The loader is told to leave all implicit layers out.
+/// </para>
 /// </summary>
 internal static partial class ExtensionPointGuard
 {
@@ -20,6 +25,7 @@ internal static partial class ExtensionPointGuard
     {
         var flags = DisableExtensionPoints;
         SetProcessMitigationPolicy(ProcessExtensionPointDisablePolicy, ref flags, sizeof(uint));
+        Environment.SetEnvironmentVariable("VK_LOADER_LAYERS_DISABLE", "~implicit~");
     }
 
     [LibraryImport("kernel32.dll")]

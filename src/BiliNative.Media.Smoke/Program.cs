@@ -40,6 +40,12 @@ if (args.Length > 0 && args[0] == "live-probe")
     return await StreamProbes.RunLiveAsync(args);
 }
 
+// Vulkan frame interpolation (fruc_vulkan), switched on and off in a playing player; see FrucProbe.
+if (args.Length > 0 && args[0] == "fruc-probe")
+{
+    return await FrucProbe.RunAsync(args);
+}
+
 // AMD AMF frame interpolation (frc_amf) in the app's player; see FrcProbe.
 if (args.Length > 0 && args[0] == "frc-probe")
 {

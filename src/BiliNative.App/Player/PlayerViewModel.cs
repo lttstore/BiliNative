@@ -155,6 +155,16 @@ public sealed partial class PlayerViewModel : ObservableObject
     {
         AppSettings.Current.Playback.SuperResolutionMenu = value;
         AppSettings.Current.Save();
+        if (value && FrameRateChoice != 0)
+        {
+            // The two do not run together: the one chosen last wins, and frame interpolation is not kept for later.
+            var shown = Tuning.PlaybackTuning.IsFrameInterpolationOffered;
+            FrameRateChoice = 0;
+            if (shown)
+            {
+                ShowToast("插帧与超分不能同时使用，已关闭插帧");
+            }
+        }
         if (!value)
         {
             SuperResolutionTarget = 0;
@@ -223,6 +233,56 @@ public sealed partial class PlayerViewModel : ObservableObject
     /// <summary>The picture stands still while the renderer changes for super resolution.</summary>
     [ObservableProperty]
     public partial bool IsSwitchingSuperResolution { get; set; }
+
+    /// <summary>
+    /// The frame rate chosen with the 插帧 button, 60 or 120, or 0 for none. Carried from video to video and kept
+    /// in the settings.
+    /// </summary>
+    [ObservableProperty]
+    public partial int FrameRateChoice { get; set; } = AppSettings.Current.Playback.FrameInterpolationChoice;
+
+    partial void OnFrameRateChoiceChanged(int value)
+    {
+        AppSettings.Current.Playback.FrameInterpolationChoice = value;
+        AppSettings.Current.Save();
+    }
+
+    /// <summary>The frame rate of the video being played, 0 while it is not known.</summary>
+    [ObservableProperty]
+    public partial double FrameInterpolationSourceFps { get; set; }
+
+    /// <summary>Whether the video being played may be interpolated: not one of 4K or HDR.</summary>
+    [ObservableProperty]
+    public partial bool IsFrameInterpolationEligible { get; set; } = true;
+
+    /// <summary>The picture stands still while the renderer changes for frame interpolation.</summary>
+    [ObservableProperty]
+    public partial bool IsSwitchingFrameInterpolation { get; set; }
+
+    /// <summary>
+    /// The frame rate to interpolate the video being played to with <see cref="FrameRateChoice"/>: 0 when there is
+    /// none, the video may not be interpolated or already plays at about that rate.
+    /// </summary>
+    public int FrameRateTarget =>
+        FrameRateChoice > 0 && IsFrameInterpolationEligible && FrameInterpolationSourceFps > 0 &&
+        FrameRateChoice >= FrameInterpolationSourceFps * Tuning.FrameInterpolation.MinimumGain && Tuning.PlaybackTuning.IsFrameInterpolationOffered &&
+        !Tuning.PlaybackTuning.IsSavingPower
+            ? FrameRateChoice
+            : 0;
+
+    /// <summary>
+    /// 插帧 to <paramref name="fps"/>, or 0 to end it. Super resolution does not run with it: choosing a frame rate
+    /// turns its button off, which keeps the resolution chosen for it.
+    /// </summary>
+    public void SelectFrameRate(int fps)
+    {
+        if (fps > 0 && IsSuperResolutionMenuOn)
+        {
+            IsSuperResolutionMenuOn = false;
+            ShowToast("插帧与超分不能同时使用，已关闭超分");
+        }
+        FrameRateChoice = fps;
+    }
 
     /// <summary>
     /// A quality of the video as it is, or 0 for 自动. A downloaded file has its one quality, so the quality chosen

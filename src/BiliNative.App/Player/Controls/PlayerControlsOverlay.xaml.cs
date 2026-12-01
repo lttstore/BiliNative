@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Animation;
 
 namespace BiliNative.App.Player.Controls;
 
@@ -86,6 +87,11 @@ public sealed partial class PlayerControlsOverlay : UserControl
 
         RegisterHoverPopup(QualityHost, QualityPopup, QualityBridge, KeepPointerOver(QualityButton), pinOnTap: true);
         RegisterHoverPopup(SpeedHost, SpeedPopup, SpeedBridge, KeepPointerOver(SpeedButton), pinOnTap: true);
+        RegisterHoverPopup(FrameRateHost, FrameRatePopup, FrameRateBridge, hovered => VisualStateManager.GoToState(
+                FrameRateButton,
+                FrameRateButton.IsChecked == true ? hovered ? "CheckedPointerOver" : "Checked" : hovered ? "PointerOver" : "Normal",
+                true),
+            pinOnTap: true, canOpen: () => FrameRateButton.IsEnabled);
         RegisterHoverPopup(SubtitleHost, SubtitlePopup, SubtitleBridge, KeepPointerOver(SubtitleButton), pinOnTap: true);
         RegisterHoverPopup(SettingHost, SettingPopup, SettingBridge, KeepPointerOver(SettingButton), pinOnTap: true);
         // A tap on the volume button mutes and one on the style button focuses the input, so these two do not pin.
@@ -191,8 +197,9 @@ public sealed partial class PlayerControlsOverlay : UserControl
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
         viewModel.ToastRequested += text => ShowToast(text);
         viewModel.QualityNoticeRequested += ShowQualityNotice;
-        // Whether super resolution is on offer follows the settings and the power source.
+        // Whether super resolution and frame interpolation are on offer follows the settings and the power source.
         Tuning.PlaybackTuning.Changed += SyncQuality;
+        Tuning.PlaybackTuning.Changed += SyncFrameRate;
         Bindings.Update();
         SyncAll();
     }
@@ -253,8 +260,14 @@ public sealed partial class PlayerControlsOverlay : UserControl
                 SyncQuality();
                 break;
             case nameof(PlayerViewModel.IsSwitchingSuperResolution):
+            case nameof(PlayerViewModel.IsSwitchingFrameInterpolation):
                 SyncLoadingStatus();
                 SyncPausedIndicator();
+                break;
+            case nameof(PlayerViewModel.FrameRateChoice):
+            case nameof(PlayerViewModel.FrameInterpolationSourceFps):
+            case nameof(PlayerViewModel.IsFrameInterpolationEligible):
+                SyncFrameRate();
                 break;
             case nameof(PlayerViewModel.IsDanmakuEnabled):
                 DanmakuSwitchIcon.Glyph = ViewModel!.IsDanmakuEnabled ? "PlayerDanmakuOn" : "PlayerDanmakuOff";
@@ -294,6 +307,7 @@ public sealed partial class PlayerControlsOverlay : UserControl
         SyncVolume();
         SyncSpeed();
         SyncQuality();
+        SyncFrameRate();
         SyncDanmakuSettings();
         SyncSettingRadios();
     }
@@ -542,6 +556,105 @@ public sealed partial class PlayerControlsOverlay : UserControl
         }
     }
 
+    /// <summary>
+    /// The 插帧 button shows while frame interpolation is offered and the video may be raised to a frame rate:
+    /// those its own rate is well below, highest on top, with 关 at the bottom. It is pink while the video is
+    /// interpolated, and dimmed with the reason in its tooltip while 省电 is in effect.
+    /// </summary>
+    private void SyncFrameRate()
+    {
+        if (ViewModel is not { } vm)
+        {
+            return;
+        }
+        var fps = vm.FrameInterpolationSourceFps;
+        var rates = PlaybackSettings.FrameRates.Where(r => fps > 0 && r >= fps * Tuning.FrameInterpolation.MinimumGain).ToArray();
+        FrameRateHost.Visibility = PlaybackTuning.IsFrameInterpolationOffered && !_miniLayout && vm.IsFrameInterpolationEligible && rates.Length > 0
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        var available = !PlaybackTuning.IsSavingPower;
+        FrameRateButton.IsEnabled = available;
+        FrameRateButton.IsHitTestVisible = available;
+        BiliNative.App.Controls.BiliToolTip.SetText(FrameRateHost, available ? null : PowerSavingUnavailable);
+        if (!available || FrameRateHost.Visibility != Visibility.Visible)
+        {
+            foreach (var entry in _hoverPopups.Where(e => e.Popup == FrameRatePopup && e.Popup.Visibility == Visibility.Visible))
+            {
+                Close(entry);
+            }
+        }
+
+        var target = vm.FrameRateTarget;
+        FrameRateButton.IsChecked = target > 0;
+        FrameRateList.Children.Clear();
+        foreach (var rate in rates.Reverse())
+        {
+            FrameRateList.Children.Add(CreateFrameRateItem($"{rate}FPS", target == rate, () => vm.SelectFrameRate(rate)));
+        }
+        FrameRateList.Children.Add(CreateFrameRateItem("关", target == 0, () => vm.SelectFrameRate(0)));
+    }
+
+    /// <summary>The button opens the menu; what it shows follows the choice, not the click.</summary>
+    private void OnFrameRateButtonClick(object sender, RoutedEventArgs e) =>
+        FrameRateButton.IsChecked = ViewModel?.FrameRateTarget > 0;
+
+    private Button CreateFrameRateItem(string text, bool selected, Action select)
+    {
+        var item = new Button
+        {
+            Style = (Style)Resources["PlayerMenuItemStyle"],
+            Width = 70,
+            Padding = new Thickness(0),
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            FontSize = 14,
+            Content = text,
+            Foreground = selected ? (Brush)Resources["PlayerPrimaryBrush"] : new SolidColorBrush(Microsoft.UI.Colors.White),
+            RenderTransform = new TranslateTransform(),
+        };
+        item.Click += (_, _) =>
+        {
+            select();
+            CloseAllPopups();
+        };
+        return item;
+    }
+
+    /// <summary>
+    /// The 插帧 menu unfolds upwards from the button: the panel grows from its bottom edge while the entries rise
+    /// into place one after another, 关 first.
+    /// </summary>
+    private void UnfoldFrameRateMenu()
+    {
+        var storyboard = new Storyboard();
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+
+        void Animate(DependencyObject target, string property, double from, double to, double milliseconds, double delay = 0)
+        {
+            var animation = new DoubleAnimation
+            {
+                From = from,
+                To = to,
+                Duration = TimeSpan.FromMilliseconds(milliseconds),
+                BeginTime = TimeSpan.FromMilliseconds(delay),
+                EasingFunction = ease,
+            };
+            Storyboard.SetTarget(animation, target);
+            Storyboard.SetTargetProperty(animation, property);
+            storyboard.Children.Add(animation);
+        }
+
+        Animate(FrameRateScale, nameof(ScaleTransform.ScaleY), 0.2, 1, 200);
+        Animate(FrameRatePanel, nameof(Opacity), 0, 1, 120);
+        var items = FrameRateList.Children.OfType<Button>().Reverse().ToList();
+        for (var i = 0; i < items.Count; i++)
+        {
+            items[i].Opacity = 0;
+            Animate(items[i], nameof(Opacity), 0, 1, 160, 60 + i * 50);
+            Animate(items[i].RenderTransform, nameof(TranslateTransform.Y), 8, 0, 200, 60 + i * 50);
+        }
+        storyboard.Begin();
+    }
+
     private Button CreateQualityItem(string text, bool needVip, bool selected, Action select)
     {
         var content = new Grid();
@@ -595,7 +708,8 @@ public sealed partial class PlayerControlsOverlay : UserControl
     /// A tap on the trigger pins the popup open: it then stays until the trigger is tapped again, something outside
     /// is pressed, Esc, or another popup opens. For triggers whose tap has no other meaning.
     /// </param>
-    private void RegisterHoverPopup(FrameworkElement host, UIElement popup, UIElement bridge, Action<bool> setHostHovered, bool pinOnTap = false)
+    private void RegisterHoverPopup(
+        FrameworkElement host, UIElement popup, UIElement bridge, Action<bool> setHostHovered, bool pinOnTap = false, Func<bool>? canOpen = null)
     {
         var entry = new HoverPopup(host, popup, bridge, setHostHovered, DispatcherQueue.GetForCurrentThread().CreateTimer());
         _hoverPopups.Add(entry);
@@ -613,6 +727,10 @@ public sealed partial class PlayerControlsOverlay : UserControl
         {
             entry.Hovered = true;
             entry.CloseTimer.Stop();
+            if (canOpen?.Invoke() == false)
+            {
+                return;
+            }
             setHostHovered(true);
             if (popup.Visibility == Visibility.Visible || (_miniLayout && popup != VolumePopup))
             {
@@ -646,7 +764,8 @@ public sealed partial class PlayerControlsOverlay : UserControl
                 if (IsWithin(e.OriginalSource as DependencyObject, popup, host)
                     || IsWithin(e.OriginalSource as DependencyObject, bridge, host)
                     || now - entry.ToggledAt < PopupToggleInterval
-                    || (_miniLayout && popup != VolumePopup))
+                    || (_miniLayout && popup != VolumePopup)
+                    || canOpen?.Invoke() == false)
                 {
                     return;
                 }
@@ -792,6 +911,10 @@ public sealed partial class PlayerControlsOverlay : UserControl
         popup.Visibility = Visibility.Visible;
         bridge.Visibility = Visibility.Visible;
         ClampPopup(popup);
+        if (popup == FrameRatePopup)
+        {
+            UnfoldFrameRateMenu();
+        }
     }
 
     private void ClampPopup(UIElement popup)
@@ -884,6 +1007,7 @@ public sealed partial class PlayerControlsOverlay : UserControl
             DanmakuStyleHost.Visibility = full;
             QualityHost.Visibility = miniLayout || ViewModel is not { } vm || ListedQualities(vm).Count == 0 ? Visibility.Collapsed : Visibility.Visible;
             SyncSuperResolutionButton();
+            SyncFrameRate();
             SpeedHost.Visibility = full;
             SubtitleHost.Visibility = full;
             SettingHost.Visibility = full;
@@ -1158,12 +1282,13 @@ public sealed partial class PlayerControlsOverlay : UserControl
     private void SyncLoadingStatus()
     {
         var vm = ViewModel!;
-        // A change of renderer for super resolution holds the picture too, with nothing being downloaded.
-        var shown = vm.IsStalled || vm.IsSwitchingSuperResolution;
+        // A change of renderer for super resolution or frame interpolation holds the picture too, with nothing being downloaded.
+        var switching = vm.IsSwitchingSuperResolution || vm.IsSwitchingFrameInterpolation;
+        var shown = vm.IsStalled || switching;
         LoadingStatus.Opacity = shown ? 1 : 0;
         LoadingRing.IsActive = shown;
-        LoadingText.Text = vm.IsSwitchingSuperResolution ? "正在切换超分" : "正在加载";
-        if (vm.IsSwitchingSuperResolution)
+        LoadingText.Text = vm.IsSwitchingFrameInterpolation ? "正在切换插帧" : vm.IsSwitchingSuperResolution ? "正在切换超分" : "正在加载";
+        if (switching)
         {
             LoadingRate.Text = " ";
         }

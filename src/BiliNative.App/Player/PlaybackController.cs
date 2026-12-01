@@ -116,12 +116,13 @@ internal sealed class PlaybackController : IDisposable
 
     /// <summary>
     /// Whether a picture that halts or falls behind says something about the stream: not while super resolution
-    /// is on or has just changed, which loads the graphics adapter far more than decoding does and has a remedy
-    /// of its own. The automatic quality would otherwise leave streams this machine plays well, and remember them
-    /// as too heavy for it.
+    /// or frame interpolation is on or has just changed, which load the graphics adapter far more than decoding
+    /// does and have remedies of their own. The automatic quality would otherwise leave streams this machine plays
+    /// well, and remember them as too heavy for it.
     /// </summary>
     private bool StreamAnswersForDevice =>
-        _vm.SuperResolutionTarget == 0 && Environment.TickCount64 >= Volatile.Read(ref _superResolutionSettlesAt);
+        _vm.SuperResolutionTarget == 0 && _vm.FrameRateTarget == 0 &&
+        Environment.TickCount64 >= Volatile.Read(ref _superResolutionSettlesAt);
     private int _settledCodecMode;
 
     /// <summary>Counts loads, so that results of work started for an earlier load are dropped.</summary>
@@ -684,6 +685,8 @@ internal sealed class PlaybackController : IDisposable
                 break;
             case nameof(PlayerViewModel.SuperResolutionTarget):
             case nameof(PlayerViewModel.IsSwitchingSuperResolution):
+            case nameof(PlayerViewModel.FrameRateChoice):
+            case nameof(PlayerViewModel.IsSwitchingFrameInterpolation):
                 Volatile.Write(ref _superResolutionSettlesAt, Environment.TickCount64 + (long)SuperResolutionSettleTime.TotalMilliseconds);
                 break;
             case nameof(PlayerViewModel.AspectMode):

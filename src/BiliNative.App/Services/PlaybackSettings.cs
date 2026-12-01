@@ -86,8 +86,20 @@ internal sealed class PlaybackSettings
     /// </summary>
     public bool SuperResolutionInBackground { get; set; }
 
-    /// <summary>智能补帧 (experimental): doubles the frame rate of videos at 30 fps or less where the GPU supports it.</summary>
+    /// <summary>
+    /// 插帧: the player has a button that raises the frame rate of a video to <see cref="FrameRates"/> by making up
+    /// the frames in between on an NVIDIA adapter's optical flow engine. Only on offer where an adapter supports it.
+    /// </summary>
     public bool FrameInterpolation { get; set; }
+
+    /// <summary>
+    /// The frame rate last chosen with the player's 插帧 button, one of <see cref="FrameRates"/>, 0 for none.
+    /// Carried from video to video.
+    /// </summary>
+    public int FrameInterpolationChoice { get; set; }
+
+    /// <summary>The frame rates 插帧 raises a video to.</summary>
+    public static readonly int[] FrameRates = [60, 120];
 
     /// <summary>解码方式: hardware decoding where possible, or software decoding only.</summary>
     public string Decoder { get; set; } = DecoderAuto;
@@ -119,6 +131,7 @@ internal sealed class PlaybackSettings
         HdrMode = HdrMode is HdrAuto or HdrToSdr ? HdrMode : HdrAuto;
         SuperResolution = SuperResolution is SuperResolutionOff or SuperResolutionRtx ? SuperResolution : SuperResolutionOff;
         SuperResolutionChoice = SuperResolutionChoice is > 0 or -1 ? SuperResolutionChoice : 0;
+        FrameInterpolationChoice = FrameRates.Contains(FrameInterpolationChoice) && !SuperResolutionMenu ? FrameInterpolationChoice : 0;
         Decoder = Decoder is DecoderAuto or DecoderSoftware ? Decoder : DecoderAuto;
         CacheSize = CacheSize is CacheSmall or CacheStandard or CacheLarge ? CacheSize : CacheStandard;
         VolumeBalance = VolumeBalance is VolumeBalanceStandard or VolumeBalanceHighDynamic or VolumeBalanceOff

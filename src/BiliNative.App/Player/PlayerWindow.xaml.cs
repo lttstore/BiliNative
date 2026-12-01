@@ -152,6 +152,14 @@ public sealed partial class PlayerWindow : Window
         _superResolution = new Tuning.SuperResolution(_mpv);
         _superResolution.Switching += on => DispatcherQueue.TryEnqueue(() => viewModel.IsSwitchingSuperResolution = on);
         _superResolution.Failed += failure => DispatcherQueue.TryEnqueue(() => OnSuperResolutionFailed(failure));
+        _frameInterpolation = new Tuning.FrameInterpolation(_mpv);
+        _frameInterpolation.Switching += on => DispatcherQueue.TryEnqueue(() => viewModel.IsSwitchingFrameInterpolation = on);
+        _frameInterpolation.Failed += failure => DispatcherQueue.TryEnqueue(() => OnFrameInterpolationFailed(failure));
+        _frameInterpolation.SourceChanged += (fps, eligible) => DispatcherQueue.TryEnqueue(() =>
+        {
+            viewModel.FrameInterpolationSourceFps = fps;
+            viewModel.IsFrameInterpolationEligible = eligible;
+        });
         _pictureWatch = DispatcherQueue.CreateTimer();
         _pictureWatch.Interval = TimeSpan.FromSeconds(1);
         _pictureWatch.Tick += (_, _) => WatchPicture();
@@ -178,6 +186,7 @@ public sealed partial class PlayerWindow : Window
             VideoInfo.IsShown = false;
             _rateMeter.Dispose();
             _superResolution.Dispose();
+            _frameInterpolation.Dispose();
             _tuning.Dispose();
             _mpv.Dispose();
             _surface.Dispose();
@@ -188,6 +197,7 @@ public sealed partial class PlayerWindow : Window
     private readonly BiliNative.Player.MpvPlayer _mpv;
     private readonly IDisposable _tuning;
     private readonly Tuning.SuperResolution _superResolution;
+    private readonly Tuning.FrameInterpolation _frameInterpolation;
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _pictureWatch;
     private readonly PlaybackRateMeter _rateMeter;
     private bool _isShown;
@@ -558,12 +568,15 @@ public sealed partial class PlayerWindow : Window
     }
 
     /// <summary>
-    /// Hands the target to the super resolution of the player. While there is one, the picture is watched: super
-    /// resolution rests while the window is hidden, minimized or covered, a game in front needs the adapter more.
+    /// Hands the target to the super resolution of the player, and the frame rate chosen to its frame
+    /// interpolation, which rests while the window is hidden. While there is super resolution, the picture is
+    /// watched: it rests while the window is hidden, minimized or covered, a game in front needs the adapter more.
     /// Kept running in the background, it rests only while the window is hidden.
     /// </summary>
     private void SyncSuperResolution()
     {
+        _frameInterpolation.Choice = ViewModel.FrameRateChoice;
+        _frameInterpolation.IsOnScreen = _isShown;
         _superResolution.Target = ViewModel.SuperResolutionTarget;
         VideoInfo.IsSuperResolutionAsked = ViewModel.SuperResolutionTarget != 0;
         _coveredChecks = 0;
@@ -653,6 +666,34 @@ public sealed partial class PlayerWindow : Window
             : "超分未能开启，请在 NVIDIA App 的「RTX 视频增强」中开启超分辨率");
     }
 
+    /// <summary>
+    /// Frame interpolation that falls behind steps down from 120 to 60 fps where the video is slower than that, and
+    /// ends otherwise; one that cannot run ends.
+    /// </summary>
+    private void OnFrameInterpolationFailed(Tuning.FrameInterpolationFailure failure)
+    {
+        var choice = ViewModel.FrameRateChoice;
+        if (choice == 0)
+        {
+            return;
+        }
+        if (failure == Tuning.FrameInterpolationFailure.Unavailable)
+        {
+            ViewModel.FrameRateChoice = 0;
+            ViewModel.ShowToast("插帧未能开启，已关闭插帧");
+        }
+        else if (choice == 120 && 60 >= ViewModel.FrameInterpolationSourceFps * Tuning.FrameInterpolation.MinimumGain)
+        {
+            ViewModel.FrameRateChoice = 60;
+            ViewModel.ShowToast("显卡跟不上播放，插帧已降到 60 帧");
+        }
+        else
+        {
+            ViewModel.FrameRateChoice = 0;
+            ViewModel.ShowToast("显卡跟不上播放，已关闭插帧");
+        }
+    }
+
     /// <summary>Closes the window for real (application exit).</summary>
     public void CloseForReal()
     {
@@ -673,6 +714,7 @@ public sealed partial class PlayerWindow : Window
                 SyncTitle();
                 break;
             case nameof(PlayerViewModel.SuperResolutionTarget):
+            case nameof(PlayerViewModel.FrameRateChoice):
                 SyncSuperResolution();
                 break;
             case nameof(PlayerViewModel.Request):

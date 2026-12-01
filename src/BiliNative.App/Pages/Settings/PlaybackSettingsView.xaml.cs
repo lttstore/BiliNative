@@ -41,6 +41,7 @@ public sealed partial class PlaybackSettingsView : UserControl
         Loaded += (_, _) =>
         {
             PlaybackTuning.Changed += OnTuningChanged;
+            PlaybackTuning.FindFrameInterpolationAdapter();
             Sync();
         };
         Unloaded += (_, _) => PlaybackTuning.Changed -= OnTuningChanged;
@@ -74,6 +75,12 @@ public sealed partial class PlaybackSettingsView : UserControl
         SaveAndSync();
     }
 
+    private void OnFrameInterpolationToggleClick(object sender, RoutedEventArgs e)
+    {
+        _settings.FrameInterpolation = FrameInterpolationToggle.IsChecked == true;
+        SaveAndSync();
+    }
+
     private void SaveAndSync()
     {
         PlaybackTuning.SaveAndApply();
@@ -104,6 +111,15 @@ public sealed partial class PlaybackSettingsView : UserControl
                 : !usable
                     ? "需要先在 NVIDIA App 的「系统 → 视频」里打开 RTX 视频增强的「超分辨率」（或在 NVIDIA 控制面板的「调整视频图像设置」里勾选），打开后回到这里即可开启。"
                     : "开启后播放器控制栏出现「超分」按钮，按下后可以在清晰度里选择超分到更高的分辨率，由 NVIDIA RTX 显卡放大并修复压缩痕迹。";
+            var interpolationKnown = PlaybackTuning.IsFrameInterpolationAdapterKnown;
+            var interpolationSupported = PlaybackTuning.FrameInterpolationAdapter is not null;
+            FrameInterpolationToggle.IsEnabled = interpolationSupported;
+            FrameInterpolationToggle.IsChecked = interpolationSupported && _settings.FrameInterpolation;
+            FrameInterpolationNote.Text = !interpolationKnown
+                ? "正在检查显卡是否支持插帧……"
+                : !interpolationSupported
+                    ? "需要支持光流加速的 NVIDIA 显卡，这台电脑上没有找到。"
+                    : "开启后播放器控制栏出现「插帧」按钮，可以把视频补到 60 或 120 帧，由 NVIDIA 显卡的光流引擎生成中间的画面。不能与超分辨率同时使用，不支持 4K 和 HDR 视频，省电模式下不可用。";
             PerformanceStatusNote.Text = PlaybackTuning.IsEnergySaverOn
                 ? "Windows 节能模式已开启，当前按省电运行。"
                 : $"当前{(PlaybackTuning.IsOnBattery ? "使用电池" : "接通电源")}，按{ModeName(PlaybackTuning.PerformanceMode)}运行。";
