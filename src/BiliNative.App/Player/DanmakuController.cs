@@ -38,6 +38,12 @@ internal sealed class DanmakuController
 
     private static readonly TimeSpan SettingsDelay = TimeSpan.FromMilliseconds(300);
     private static readonly TimeSpan SegmentDelay = TimeSpan.FromSeconds(1);
+
+    /// <summary>
+    /// A rebuild that keeps being put off, by a slider being dragged or by a picture whose size keeps changing, is
+    /// held back no longer than this from the first request.
+    /// </summary>
+    private static readonly TimeSpan RebuildDeadline = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan AspectPollInterval = TimeSpan.FromSeconds(1);
 
     private readonly PlayerViewModel _vm;
@@ -56,7 +62,14 @@ internal sealed class DanmakuController
     private PartState? _part;
     private CancellationTokenSource? _fetchCts;
     private bool _rebuildOnShow;
+
+    /// <summary>Counts parts, so that a layout built for the part that was left is dropped.</summary>
     private int _generation;
+
+    /// <summary>A layout is being built; another request waits for it and then builds from what is current.</summary>
+    private bool _building;
+    private bool _rebuildAgain;
+    private long _rebuildDueBy;
     private Stage _stage = Stage.Fallback;
     private Stage _builtStage = Stage.Fallback;
     /// <summary>Where a caller has put the picture, in DIPs of the window's content; null while the layout places the danmaku.</summary>
@@ -273,6 +286,7 @@ internal sealed class DanmakuController
         _rebuildOnShow = false;
         _rebuildTimer.Stop();
         _generation++;
+        _rebuildAgain = false;
         _styles.Clear();
         Volatile.Write(ref _styleFloor, double.NegativeInfinity);
         // Positions of the file that is still playing belong to the part that is being left.
@@ -514,15 +528,29 @@ internal sealed class DanmakuController
 
     private void ScheduleRebuild(TimeSpan delay, bool restart)
     {
-        if (_rebuildTimer.IsRunning && !restart)
+        var now = Environment.TickCount64;
+        if (_rebuildTimer.IsRunning)
         {
-            return;
+            if (!restart)
+            {
+                return;
+            }
+            delay = TimeSpan.FromMilliseconds(Math.Clamp(_rebuildDueBy - now, 1, delay.TotalMilliseconds));
+        }
+        else
+        {
+            _rebuildDueBy = now + (long)Math.Max(delay.TotalMilliseconds, RebuildDeadline.TotalMilliseconds);
         }
         _rebuildTimer.Stop();
         _rebuildTimer.Interval = delay;
         _rebuildTimer.Start();
     }
 
+    /// <summary>
+    /// Lays the part out again on a worker thread. A request while a layout is being built is taken up once it is
+    /// done: dropping the one under way instead would leave the danmaku in their old style for as long as requests
+    /// keep coming faster than a layout is built.
+    /// </summary>
     private void Rebuild()
     {
         _rebuildTimer.Stop();
@@ -530,7 +558,13 @@ internal sealed class DanmakuController
         {
             return;
         }
-        var generation = ++_generation;
+        if (_building)
+        {
+            _rebuildAgain = true;
+            return;
+        }
+        _building = true;
+        var generation = _generation;
         var stage = _stage;
         UpdateStyles();
         var options = new DanmakuLayoutOptions(
@@ -544,15 +578,28 @@ internal sealed class DanmakuController
         var duration = _vm.Duration;
         _ = Task.Run(() =>
         {
-            var layout = Build(part, options, duration);
-            _dispatcher.TryEnqueue(() =>
+            DanmakuLayoutResult? layout = null;
+            try
             {
-                if (generation == _generation && _part == part)
+                layout = Build(part, options, duration);
+            }
+            finally
+            {
+                _dispatcher.TryEnqueue(() =>
                 {
-                    _builtStage = stage;
-                    _layer.SetLayout(layout);
-                }
-            });
+                    _building = false;
+                    if (layout is not null && generation == _generation && _part == part)
+                    {
+                        _builtStage = stage;
+                        _layer.SetLayout(layout);
+                    }
+                    if (_rebuildAgain)
+                    {
+                        _rebuildAgain = false;
+                        Rebuild();
+                    }
+                });
+            }
         });
     }
 
