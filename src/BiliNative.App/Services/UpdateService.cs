@@ -24,8 +24,9 @@ public enum UpdateState
 public sealed class UpdateOffer
 {
     /// <param name="feed">The releases the check found, for the notes of versions the update skips.</param>
-    internal UpdateOffer(UpdateInfo info, SemanticVersion? current, VelopackAsset[] feed)
+    internal UpdateOffer(UpdateManager manager, UpdateInfo info, SemanticVersion? current, VelopackAsset[] feed)
     {
+        Manager = manager;
         Info = info;
         var target = info.TargetFullRelease;
         Version = target.Version.ToString();
@@ -54,6 +55,9 @@ public sealed class UpdateOffer
 
     /// <summary>Velopack's default for <c>UpdateOptions.MaximumDeltasBeforeFallback</c>.</summary>
     private const int MaxDeltas = 10;
+
+    /// <summary>The channel's manager, which downloads from the feed the release was found in.</summary>
+    internal UpdateManager Manager { get; }
 
     internal UpdateInfo Info { get; }
 
@@ -85,13 +89,28 @@ public sealed record InstallFailure(string Version, string? Detail);
 /// Updates from the GitHub releases of the public repository through Velopack. A check only looks for a newer
 /// release; downloading and installing happen when the person asks for them. Installing exits the app, and
 /// Velopack's Update.exe swaps in the new version and starts it again.
+/// <para>
+/// Releases come in two channels: <see cref="StableChannel"/>, built from main, and <see cref="PreviewChannel"/>,
+/// pre-releases built from the dev branch and numbered so that each sorts between the stable releases around it.
+/// With 使用预览版 on, a check takes the newer of the two; off, only stable releases, so a preview installed
+/// earlier is followed by the next stable release above it.
+/// </para>
 /// </summary>
 public static class UpdateService
 {
     private const string RepositoryUrl = "https://github.com/lttstore/BiliNative";
 
+    /// <summary>The channel vpk packs for Windows by default.</summary>
+    private const string StableChannel = "win";
+
+    private const string PreviewChannel = "dev";
+
     private static readonly FeedRecordingSource Source = new(new GithubSource(RepositoryUrl, null, false));
-    private static readonly UpdateManager Manager = new(Source);
+    private static readonly FeedRecordingSource PreviewSource = new(new GithubSource(RepositoryUrl, null, true));
+
+    // Named explicitly: an installed preview would otherwise look in its own channel.
+    private static readonly UpdateManager Manager = new(Source, new UpdateOptions { ExplicitChannel = StableChannel });
+    private static readonly UpdateManager PreviewManager = new(PreviewSource, new UpdateOptions { ExplicitChannel = PreviewChannel });
     private static readonly string PendingInstallPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BiliNative", "pending-update.txt");
     private static Task<UpdateOffer?>? _running;
@@ -143,7 +162,7 @@ public static class UpdateService
         try
         {
             progress(new UpdateProgress(UpdateStage.Downloading, 0, 0));
-            await Manager.DownloadUpdatesAsync(offer.Info, Report, cancel).ConfigureAwait(false);
+            await offer.Manager.DownloadUpdatesAsync(offer.Info, Report, cancel).ConfigureAwait(false);
             cancel.ThrowIfCancellationRequested();
             progress(new UpdateProgress(UpdateStage.Preparing, 1, offer.DownloadBytes));
             AppLog.Write("update", $"{offer.Version} downloaded");
@@ -169,7 +188,7 @@ public static class UpdateService
         Directory.CreateDirectory(Path.GetDirectoryName(PendingInstallPath)!);
         File.WriteAllLines(PendingInstallPath, [offer.Version, logLength.ToString(CultureInfo.InvariantCulture)]);
         AppLog.Write("update", $"installing {offer.Version}");
-        Manager.ApplyUpdatesAndRestart(offer.Info.TargetFullRelease);
+        offer.Manager.ApplyUpdatesAndRestart(offer.Info.TargetFullRelease);
     }
 
     /// <summary>
@@ -237,8 +256,16 @@ public static class UpdateService
         try
         {
             Set(UpdateState.Checking);
-            var info = await Manager.CheckForUpdatesAsync().ConfigureAwait(false);
-            Offer = info is null ? null : new UpdateOffer(info, Manager.CurrentVersion, Source.LastFeed);
+            var stableCheck = Manager.CheckForUpdatesAsync();
+            var previewCheck = AppSettings.Current.UsePreviewUpdates
+                ? PreviewManager.CheckForUpdatesAsync()
+                : Task.FromResult<UpdateInfo?>(null);
+            var stable = await stableCheck.ConfigureAwait(false);
+            var preview = await previewCheck.ConfigureAwait(false);
+            Offer = preview is not null && (stable is null || preview.TargetFullRelease.Version > stable.TargetFullRelease.Version)
+                ? new UpdateOffer(PreviewManager, preview, Manager.CurrentVersion, PreviewSource.LastFeed)
+                : stable is not null ? new UpdateOffer(Manager, stable, Manager.CurrentVersion, Source.LastFeed)
+                : null;
             Set(Offer is null ? UpdateState.UpToDate : UpdateState.Available);
             return Offer;
         }

@@ -25,6 +25,9 @@ internal sealed class AppSettings
     /// <summary>Links in video descriptions ask before they open in the browser.</summary>
     public bool ConfirmExternalLinks { get; set; } = true;
 
+    /// <summary>使用预览版: update checks also offer the pre-releases built from the dev branch.</summary>
+    public bool UsePreviewUpdates { get; set; }
+
     /// <summary>Tab the dynamic page opens on: "video" for 视频; null for 综合.</summary>
     public string? DynamicTab { get; set; }
 

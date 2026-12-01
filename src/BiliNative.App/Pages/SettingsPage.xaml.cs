@@ -31,6 +31,7 @@ public sealed partial class SettingsPage : Page
         SyncThemeUi();
         SyncDownloadUi();
         ConfirmLinksCheck.IsChecked = AppSettings.Current.ConfirmExternalLinks;
+        PreviewUpdatesCheck.IsChecked = AppSettings.Current.UsePreviewUpdates;
         VersionText.Text = $"BiliNative {UpdateService.CurrentVersion}";
         SyncUpdateUi();
 
@@ -197,6 +198,18 @@ public sealed partial class SettingsPage : Page
     {
         AppSettings.Current.ConfirmExternalLinks = ConfirmLinksCheck.IsChecked == true;
         AppSettings.Current.Save();
+    }
+
+    #endregion
+
+    #region Updates
+
+    private void OnPreviewUpdatesClick(object sender, RoutedEventArgs e)
+    {
+        AppSettings.Current.UsePreviewUpdates = PreviewUpdatesCheck.IsChecked == true;
+        AppSettings.Current.Save();
+        // What the last check offered may belong to the channel just left.
+        _ = UpdateService.CheckAsync();
     }
 
     #endregion

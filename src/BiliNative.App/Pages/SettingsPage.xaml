@@ -197,6 +197,30 @@
                                 LineStackingStrategy="BlockLineHeight"
                                 Text="开启后，点击链接时先显示完整地址，确认后再用浏览器打开。"
                                 TextWrapping="Wrap" />
+
+                            <Border
+                                Height="1"
+                                Margin="0,20,0,20"
+                                Background="{ThemeResource LineLightBrush}" />
+
+                            <TextBlock
+                                FontSize="16"
+                                FontWeight="Medium"
+                                Text="更新" />
+                            <CheckBox
+                                x:Name="PreviewUpdatesCheck"
+                                Margin="0,12,0,0"
+                                Click="OnPreviewUpdatesClick"
+                                Content="使用预览版"
+                                Style="{StaticResource BiliCheckBoxStyle}" />
+                            <TextBlock
+                                Margin="0,6,0,0"
+                                FontSize="12"
+                                Foreground="{ThemeResource Text3Brush}"
+                                LineHeight="16"
+                                LineStackingStrategy="BlockLineHeight"
+                                Text="开启后，检查更新时也会收到正在测试的新功能和修复，可能不如正式版稳定。关闭后不再收到预览版，已装的预览版会在下一个更高的正式版发布时更新。"
+                                TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
 
