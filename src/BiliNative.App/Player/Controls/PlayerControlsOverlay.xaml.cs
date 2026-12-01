@@ -44,6 +44,12 @@ public sealed partial class PlayerControlsOverlay : UserControl
     private static readonly TimeSpan PopupCloseDelay = TimeSpan.FromMilliseconds(250);
 
     /// <summary>
+    /// Time the 插帧 menu stays after the pointer left its host: it sits right above its button, so the pointer
+    /// never has to leave the host on the way in.
+    /// </summary>
+    private static readonly TimeSpan FrameRateCloseDelay = TimeSpan.FromMilliseconds(100);
+
+    /// <summary>
     /// Time the pointer has to stay off the control bar before its popups close. WinUI can report the pointer
     /// leaving and right away entering again while it rests on the bar, which happens about every half second
     /// over the player; closing at once would drop the popup under the pointer.
@@ -110,7 +116,7 @@ public sealed partial class PlayerControlsOverlay : UserControl
                 (FrameRateButton.IsChecked == true ? "Checked" : string.Empty) +
                     (!FrameRateButton.IsEnabled ? "Disabled" : hovered ? "PointerOver" : FrameRateButton.IsChecked == true ? string.Empty : "Normal"),
                 true),
-            pinOnTap: true, canOpen: () => FrameRateButton.IsEnabled);
+            pinOnTap: true, canOpen: () => FrameRateButton.IsEnabled, closeDelay: FrameRateCloseDelay);
         RegisterHoverPopup(SubtitleHost, SubtitlePopup, SubtitleBridge, KeepPointerOver(SubtitleButton), pinOnTap: true);
         RegisterHoverPopup(SettingHost, SettingPopup, SettingBridge, KeepPointerOver(SettingButton), pinOnTap: true);
         // A tap on the volume button mutes and one on the style button focuses the input, so these two do not pin.
@@ -628,7 +634,6 @@ public sealed partial class PlayerControlsOverlay : UserControl
             FontSize = 14,
             Content = text,
             Foreground = selected ? (Brush)Resources["PlayerPrimaryBrush"] : new SolidColorBrush(Microsoft.UI.Colors.White),
-            RenderTransform = new TranslateTransform(),
         };
         item.Click += (_, _) =>
         {
@@ -639,45 +644,34 @@ public sealed partial class PlayerControlsOverlay : UserControl
     }
 
     /// <summary>
-    /// The 插帧 menu unfolds upwards from the button: the backdrop grows from its bottom edge while the entries rise
-    /// into place one after another, 关 first.
+    /// The 插帧 menu unfolds upwards from the button: it fades in while it stretches from its bottom edge, entries
+    /// and all.
     /// </summary>
     private void UnfoldFrameRateMenu()
     {
-        var storyboard = new Storyboard();
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-
-        // Each animation holds its start value from the first frame and only begins to move after its delay. A
-        // delayed DoubleAnimation would leave the entry at the value of the last unfolding until then, so the
-        // entries showed, vanished and faded in again.
-        void Animate(DependencyObject target, string property, double from, double to, double milliseconds, double delay = 0)
+        var fade = new DoubleAnimation
         {
-            var animation = new DoubleAnimationUsingKeyFrames();
-            animation.KeyFrames.Add(new DiscreteDoubleKeyFrame { KeyTime = TimeSpan.Zero, Value = from });
-            if (delay > 0)
-            {
-                animation.KeyFrames.Add(new DiscreteDoubleKeyFrame { KeyTime = TimeSpan.FromMilliseconds(delay), Value = from });
-            }
-            animation.KeyFrames.Add(new EasingDoubleKeyFrame
-            {
-                KeyTime = TimeSpan.FromMilliseconds(delay + milliseconds),
-                Value = to,
-                EasingFunction = ease,
-            });
-            Storyboard.SetTarget(animation, target);
-            Storyboard.SetTargetProperty(animation, property);
-            storyboard.Children.Add(animation);
-        }
+            From = 0,
+            To = 1,
+            Duration = TimeSpan.FromMilliseconds(120),
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+        };
+        Storyboard.SetTarget(fade, FrameRatePanel);
+        Storyboard.SetTargetProperty(fade, nameof(Opacity));
+        new Storyboard { Children = { fade } }.Begin();
 
-        Animate(FrameRateScale, nameof(ScaleTransform.ScaleY), 0.2, 1, 200);
-        Animate(FrameRatePanel, nameof(Opacity), 0, 1, 120);
-        var items = FrameRateList.Children.OfType<Button>().Reverse().ToList();
-        for (var i = 0; i < items.Count; i++)
-        {
-            Animate(items[i], nameof(Opacity), 0, 1, 160, 60 + i * 50);
-            Animate(items[i].RenderTransform, nameof(TranslateTransform.Y), 8, 0, 200, 60 + i * 50);
-        }
-        storyboard.Begin();
+        // The stretch runs on the panel's composition visual, which XAML does not know about: the text stays drawn
+        // at full size and is only squeezed on screen. Stretched by a XAML scale animation, the text would be drawn
+        // at the scale the animation starts from and blown up, as blocky glyphs until the animation ends.
+        var visual = Microsoft.UI.Xaml.Hosting.ElementCompositionPreview.GetElementVisual(FrameRatePanel);
+        var compositor = visual.Compositor;
+        visual.CenterPoint = new Vector3((float)(FrameRatePanel.ActualWidth / 2), (float)FrameRatePanel.ActualHeight, 0);
+        var stretch = compositor.CreateVector3KeyFrameAnimation();
+        stretch.InsertKeyFrame(0, new Vector3(1, 0.2f, 1));
+        // Cubic ease-out.
+        stretch.InsertKeyFrame(1, Vector3.One, compositor.CreateCubicBezierEasingFunction(new Vector2(0.33f, 1), new Vector2(0.68f, 1)));
+        stretch.Duration = TimeSpan.FromMilliseconds(200);
+        visual.StartAnimation("Scale", stretch);
     }
 
     private Button CreateQualityItem(string text, bool needVip, bool selected, Action select)
@@ -734,13 +728,14 @@ public sealed partial class PlayerControlsOverlay : UserControl
     /// is pressed, Esc, or another popup opens. For triggers whose tap has no other meaning.
     /// </param>
     private void RegisterHoverPopup(
-        FrameworkElement host, UIElement popup, UIElement bridge, Action<bool> setHostHovered, bool pinOnTap = false, Func<bool>? canOpen = null)
+        FrameworkElement host, UIElement popup, UIElement bridge, Action<bool> setHostHovered, bool pinOnTap = false, Func<bool>? canOpen = null,
+        TimeSpan? closeDelay = null)
     {
         var entry = new HoverPopup(host, popup, bridge, setHostHovered, DispatcherQueue.GetForCurrentThread().CreateTimer());
         _hoverPopups.Add(entry);
         // Leaving the host closes the popup only after a short delay, which coming back cancels.
         entry.CloseTimer.IsRepeating = false;
-        entry.CloseTimer.Interval = PopupCloseDelay;
+        entry.CloseTimer.Interval = closeDelay ?? PopupCloseDelay;
         entry.CloseTimer.Tick += (_, _) =>
         {
             if (!entry.Hovered && !entry.Pinned)

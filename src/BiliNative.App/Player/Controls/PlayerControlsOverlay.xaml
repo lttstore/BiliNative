@@ -1067,18 +1067,12 @@
                                 HorizontalAlignment="Center"
                                 VerticalAlignment="Bottom"
                                 Visibility="Collapsed">
-                                <!--  Only the backdrop is scaled while the menu unfolds: text under a scale animation is drawn at its starting size and stretched.  -->
-                                <Grid x:Name="FrameRatePanel">
-                                    <Border
-                                        Background="{StaticResource PlayerPopupBrush}"
-                                        CornerRadius="2"
-                                        RenderTransformOrigin="0.5,1">
-                                        <Border.RenderTransform>
-                                            <ScaleTransform x:Name="FrameRateScale" />
-                                        </Border.RenderTransform>
-                                    </Border>
+                                <Border
+                                    x:Name="FrameRatePanel"
+                                    Background="{StaticResource PlayerPopupBrush}"
+                                    CornerRadius="2">
                                     <StackPanel x:Name="FrameRateList" />
-                                </Grid>
+                                </Border>
                             </Border>
                         </Grid>
 
