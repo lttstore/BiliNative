@@ -639,7 +639,7 @@ public sealed partial class PlayerControlsOverlay : UserControl
     }
 
     /// <summary>
-    /// The 插帧 menu unfolds upwards from the button: the panel grows from its bottom edge while the entries rise
+    /// The 插帧 menu unfolds upwards from the button: the backdrop grows from its bottom edge while the entries rise
     /// into place one after another, 关 first.
     /// </summary>
     private void UnfoldFrameRateMenu()
@@ -647,16 +647,23 @@ public sealed partial class PlayerControlsOverlay : UserControl
         var storyboard = new Storyboard();
         var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
 
+        // Each animation holds its start value from the first frame and only begins to move after its delay. A
+        // delayed DoubleAnimation would leave the entry at the value of the last unfolding until then, so the
+        // entries showed, vanished and faded in again.
         void Animate(DependencyObject target, string property, double from, double to, double milliseconds, double delay = 0)
         {
-            var animation = new DoubleAnimation
+            var animation = new DoubleAnimationUsingKeyFrames();
+            animation.KeyFrames.Add(new DiscreteDoubleKeyFrame { KeyTime = TimeSpan.Zero, Value = from });
+            if (delay > 0)
             {
-                From = from,
-                To = to,
-                Duration = TimeSpan.FromMilliseconds(milliseconds),
-                BeginTime = TimeSpan.FromMilliseconds(delay),
+                animation.KeyFrames.Add(new DiscreteDoubleKeyFrame { KeyTime = TimeSpan.FromMilliseconds(delay), Value = from });
+            }
+            animation.KeyFrames.Add(new EasingDoubleKeyFrame
+            {
+                KeyTime = TimeSpan.FromMilliseconds(delay + milliseconds),
+                Value = to,
                 EasingFunction = ease,
-            };
+            });
             Storyboard.SetTarget(animation, target);
             Storyboard.SetTargetProperty(animation, property);
             storyboard.Children.Add(animation);
@@ -667,7 +674,6 @@ public sealed partial class PlayerControlsOverlay : UserControl
         var items = FrameRateList.Children.OfType<Button>().Reverse().ToList();
         for (var i = 0; i < items.Count; i++)
         {
-            items[i].Opacity = 0;
             Animate(items[i], nameof(Opacity), 0, 1, 160, 60 + i * 50);
             Animate(items[i].RenderTransform, nameof(TranslateTransform.Y), 8, 0, 200, 60 + i * 50);
         }
