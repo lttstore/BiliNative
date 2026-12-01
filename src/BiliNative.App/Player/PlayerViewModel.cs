@@ -145,7 +145,8 @@ public sealed partial class PlayerViewModel : ObservableObject
 
     /// <summary>
     /// The player's super resolution button is on: the quality menu lists the resolutions to enlarge to. Kept in
-    /// the settings. Turning it off ends super resolution.
+    /// the settings. Turning it off ends super resolution but keeps <see cref="SuperResolutionChoice"/>, which
+    /// turning it on again takes up at once, so the button also compares the picture with and without.
     /// </summary>
     [ObservableProperty]
     public partial bool IsSuperResolutionMenuOn { get; set; } = AppSettings.Current.Playback.SuperResolutionMenu;
@@ -154,18 +155,45 @@ public sealed partial class PlayerViewModel : ObservableObject
     {
         AppSettings.Current.Playback.SuperResolutionMenu = value;
         AppSettings.Current.Save();
-        if (!value && SuperResolutionChoice != 0)
+        if (!value)
         {
-            SuperResolutionChoice = 0;
             SuperResolutionTarget = 0;
+        }
+        else if (SuperResolutionChoice != 0 && CarriedSuperResolution(SuperResolutionSourceHeight) is not 0 and var target)
+        {
+            SuperResolutionTarget = target;
+            if (!IsPlayingLocalFile)
+            {
+                QualityQn = target > 0 ? SuperResolutionSourceQn : 0;
+            }
         }
     }
 
     /// <summary>
     /// What was last chosen in the quality menu: a height to enlarge to, <see cref="Tuning.SuperResolutionLadder.NextTier"/>
-    /// for 自动（超分）, 0 for a quality as it is. Carried from video to video.
+    /// for 自动（超分）, 0 for a quality as it is. Carried from video to video and kept in the settings.
     /// </summary>
-    public int SuperResolutionChoice { get; private set; }
+    public int SuperResolutionChoice
+    {
+        get => AppSettings.Current.Playback.SuperResolutionChoice;
+        private set
+        {
+            if (AppSettings.Current.Playback.SuperResolutionChoice != value)
+            {
+                AppSettings.Current.Playback.SuperResolutionChoice = value;
+                AppSettings.Current.Save();
+            }
+        }
+    }
+
+    /// <summary>
+    /// What <see cref="SuperResolutionChoice"/> comes to for a picture named after <paramref name="height"/>: the
+    /// chosen height or the nearest one offered below it, or 0 while super resolution is off or not offered.
+    /// </summary>
+    public int CarriedSuperResolution(int height) =>
+        height == 0 || !IsSuperResolutionMenuOn || Tuning.PlaybackTuning.SuperResolutionAdapter is null ? 0
+        : SuperResolutionChoice is > 0 and var chosen ? Tuning.SuperResolutionLadder.Nearest(chosen, height, DisplayShortSide)
+        : SuperResolutionChoice;
 
     /// <summary>
     /// What <see cref="SuperResolutionChoice"/> comes to for the video being played, in the same terms: a video
@@ -202,7 +230,11 @@ public sealed partial class PlayerViewModel : ObservableObject
     /// </summary>
     public void SelectQuality(int qn)
     {
-        SuperResolutionChoice = 0;
+        // With the button off the menu lists no resolutions to enlarge to: the one kept for it is not replaced.
+        if (IsSuperResolutionMenuOn)
+        {
+            SuperResolutionChoice = 0;
+        }
         SuperResolutionTarget = 0;
         if (!IsPlayingLocalFile)
         {

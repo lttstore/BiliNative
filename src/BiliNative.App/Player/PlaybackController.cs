@@ -1278,23 +1278,15 @@ internal sealed class PlaybackController : IDisposable
         var offered = Tuning.SuperResolutionLadder.IsEligible(best);
         _vm.SuperResolutionSourceQn = offered ? best : 0;
         _vm.SuperResolutionSourceHeight = offered ? Tuning.SuperResolutionLadder.Height(best) : 0;
-        if (!opening || _vm.SuperResolutionChoice == 0)
+        // With the button off the choice is only kept for when it is turned on again.
+        if (!opening || _vm.SuperResolutionChoice == 0 || !_vm.IsSuperResolutionMenuOn)
         {
             return;
         }
-        var target = CarriedSuperResolution(_vm.SuperResolutionSourceHeight);
+        var target = _vm.CarriedSuperResolution(_vm.SuperResolutionSourceHeight);
         _vm.SuperResolutionTarget = target;
         _vm.QualityQn = target > 0 ? best : 0;
     }
-
-    /// <summary>
-    /// What the choice made for earlier videos comes to for a picture named after <paramref name="height"/>, 0 for
-    /// one that is not offered super resolution.
-    /// </summary>
-    private int CarriedSuperResolution(int height) =>
-        height == 0 || !_vm.IsSuperResolutionMenuOn || Tuning.PlaybackTuning.SuperResolutionAdapter is null ? 0
-        : _vm.SuperResolutionChoice is > 0 and var chosen ? Tuning.SuperResolutionLadder.Nearest(chosen, height, _vm.DisplayShortSide)
-        : _vm.SuperResolutionChoice;
 
     /// <summary>
     /// A downloaded file comes without a list of qualities: its first frame says how large its picture is, which
@@ -1326,7 +1318,7 @@ internal sealed class PlaybackController : IDisposable
                     _vm.SuperResolutionSourceHeight = named;
                     if (_vm.SuperResolutionChoice != 0)
                     {
-                        _vm.SuperResolutionTarget = CarriedSuperResolution(named);
+                        _vm.SuperResolutionTarget = _vm.CarriedSuperResolution(named);
                     }
                 });
             }

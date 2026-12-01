@@ -54,6 +54,12 @@ internal sealed class PlaybackSettings
     /// <summary>The player's super resolution button is on: the quality menu lists the resolutions to enlarge to.</summary>
     public bool SuperResolutionMenu { get; set; }
 
+    /// <summary>
+    /// The resolution last chosen to enlarge to: a height, -1 for 自动（超分）, 0 for none. Kept while the button is
+    /// off, so that turning it on again, now or for a later video, takes it up again.
+    /// </summary>
+    public int SuperResolutionChoice { get; set; }
+
     /// <summary>智能补帧 (experimental): doubles the frame rate of videos at 30 fps or less where the GPU supports it.</summary>
     public bool FrameInterpolation { get; set; }
 
@@ -78,6 +84,7 @@ internal sealed class PlaybackSettings
         RenderQuality = RenderQuality is QualityPowerSaving or QualityBalanced or QualityHigh ? RenderQuality : QualityBalanced;
         HdrMode = HdrMode is HdrAuto or HdrToSdr ? HdrMode : HdrAuto;
         SuperResolution = SuperResolution is SuperResolutionOff or SuperResolutionRtx ? SuperResolution : SuperResolutionOff;
+        SuperResolutionChoice = SuperResolutionChoice is > 0 or -1 ? SuperResolutionChoice : 0;
         Decoder = Decoder is DecoderAuto or DecoderSoftware ? Decoder : DecoderAuto;
         CacheSize = CacheSize is CacheSmall or CacheStandard or CacheLarge ? CacheSize : CacheStandard;
         VolumeBalance = VolumeBalance is VolumeBalanceStandard or VolumeBalanceHighDynamic or VolumeBalanceOff
