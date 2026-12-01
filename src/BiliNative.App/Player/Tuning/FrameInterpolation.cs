@@ -48,6 +48,9 @@ internal sealed class FrameInterpolation : IDisposable
     private const int BehindLimit = 3;
 
     private static readonly TimeSpan PromptTime = TimeSpan.FromMilliseconds(40);
+
+    /// <summary>A video whose frame rate cannot be read yet is looked at again after this long.</summary>
+    private static readonly TimeSpan SourceRetryTime = TimeSpan.FromMilliseconds(500);
     private static readonly TimeSpan CheckInterval = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan CheckGrace = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan FirstFrameTime = TimeSpan.FromMilliseconds(600);
@@ -62,6 +65,9 @@ internal sealed class FrameInterpolation : IDisposable
 
     /// <summary>The filter failed; frame interpolation stays off until the choice changes.</summary>
     private volatile bool _failed;
+
+    /// <summary>A new file started and what is known of the previous video no longer holds.</summary>
+    private volatile bool _newFile = true;
 
     // Under _gate.
     private bool _vulkan;
@@ -84,7 +90,7 @@ internal sealed class FrameInterpolation : IDisposable
         _timer = new Timer(_ => Update());
         _checkTimer = new Timer(_ => Check());
         player.VideoReconfigured += Schedule;
-        player.FileStarted += Schedule;
+        player.FileStarted += OnFileStarted;
         player.LogMessage += OnLog;
         PlaybackTuning.Changed += Schedule;
         if (PlaybackTuning.Settings.FrameInterpolation)
@@ -145,7 +151,7 @@ internal sealed class FrameInterpolation : IDisposable
     {
         PlaybackTuning.Changed -= Schedule;
         _player.VideoReconfigured -= Schedule;
-        _player.FileStarted -= Schedule;
+        _player.FileStarted -= OnFileStarted;
         _player.LogMessage -= OnLog;
         lock (_gate)
         {
@@ -153,6 +159,12 @@ internal sealed class FrameInterpolation : IDisposable
         }
         _timer.Dispose();
         _checkTimer.Dispose();
+    }
+
+    private void OnFileStarted()
+    {
+        _newFile = true;
+        Schedule();
     }
 
     /// <summary>Called on mpv's event thread.</summary>
@@ -167,11 +179,13 @@ internal sealed class FrameInterpolation : IDisposable
         }
     }
 
-    private void Schedule()
+    private void Schedule() => Schedule(PromptTime);
+
+    private void Schedule(TimeSpan delay)
     {
         try
         {
-            _timer.Change(PromptTime, Timeout.InfiniteTimeSpan);
+            _timer.Change(delay, Timeout.InfiniteTimeSpan);
         }
         catch (ObjectDisposedException)
         {
@@ -202,10 +216,26 @@ internal sealed class FrameInterpolation : IDisposable
 
     private void Apply()
     {
-        var source = ReadSource();
+        // The picture's parameters are gone for a moment while the renderer or the stream changes: the video
+        // stays what it was until another file starts, and one not known yet is looked at again shortly.
+        var read = ReadSource();
+        var source = read ?? (_newFile ? null : _source);
+        if (read is not null)
+        {
+            _newFile = false;
+        }
+        else if (_player.GetPropertyString("idle-active") != "yes" && source is null)
+        {
+            Schedule(SourceRetryTime);
+        }
         if (source != _source)
         {
             _source = source;
+            if (source is { } video)
+            {
+                AppLog.Write("playback", FormattableString.Invariant(
+                    $"frame interpolation source {video.Fps:0.###} fps{(video.Eligible ? string.Empty : ", 4K or HDR")}"));
+            }
             SourceChanged?.Invoke(source?.Fps ?? 0, source?.Eligible ?? true);
         }
 

@@ -213,7 +213,7 @@ public sealed partial class VideoInfoPanel : UserControl
     /// <summary>What the player says about its streams, read off the UI thread: it may answer late while it is busy.</summary>
     private sealed record Facts(
         double Width, double Height, double Fps, string? Codec, double? VideoBitrate, string? Decoder,
-        double OutputWidth, double OutputHeight, string? Adapter,
+        double OutputWidth, double OutputHeight, string? Adapter, bool Vulkan,
         string? AudioCodec, double? SampleRate, double? Channels, double? AudioBitrate,
         double? DisplayFps, double Dropped, double Delayed, double? AvSync, double? Buffered, double? Feed, double Speed);
 
@@ -229,11 +229,14 @@ public sealed partial class VideoInfoPanel : UserControl
             try
             {
                 double Value(string name) => player.GetPropertyDouble(name) ?? 0;
+                // Frame interpolation renders with Vulkan on the device named by vulkan-device.
+                var vulkan = player.GetPropertyString("gpu-api") == "vulkan";
                 facts = new Facts(
                     Value("video-params/w"), Value("video-params/h"),
                     player.GetPropertyDouble("container-fps") ?? Value("estimated-vf-fps"),
                     player.GetPropertyString("video-format"), player.GetPropertyDouble("video-bitrate"), player.GetPropertyString("hwdec-current"),
-                    Value("video-out-params/w"), Value("video-out-params/h"), player.GetPropertyString("d3d11-adapter"),
+                    Value("video-out-params/w"), Value("video-out-params/h"),
+                    player.GetPropertyString(vulkan ? "vulkan-device" : "d3d11-adapter"), vulkan,
                     player.GetPropertyString("audio-codec-name"), player.GetPropertyDouble("audio-params/samplerate"),
                     player.GetPropertyDouble("audio-params/channel-count"), player.GetPropertyDouble("audio-bitrate"),
                     player.GetPropertyDouble("display-fps"), Value("frame-drop-count") + Value("decoder-frame-drop-count"),
@@ -313,7 +316,7 @@ public sealed partial class VideoInfoPanel : UserControl
 
         DisplayLine.Text = Join(
             _display.Width > 0 ? Join2(Size(_display.Width, _display.Height), f.DisplayFps is > 0 and var hz ? Number(hz, "0.##") + " Hz" : null, " @ ") : null,
-            "渲染 " + (f.Adapter is null or "" ? "默认显卡" : f.Adapter));
+            "渲染 " + (f.Adapter is null or "" ? "默认显卡" : f.Adapter) + (f.Vulkan ? "（Vulkan）" : string.Empty));
         DropLine.Text = Join(
             Number(f.Dropped, "0"),
             "延迟帧 " + Number(f.Delayed, "0"),
