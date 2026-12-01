@@ -72,7 +72,8 @@ jobs:
         run: |
           dotnet tool install -g vpk --version $env:VELOPACK_VERSION
           # Pre-releases of the dev channel are marked as such on GitHub, which keeps them out of the stable feed
-          $pre = if ($env:CHANNEL -eq 'dev') { @('--pre') } else { @() }
+          # Kept an array: a single value would be splatted character by character
+          $pre = @(if ($env:CHANNEL -eq 'dev') { '--pre' })
           # The previous release of the channel lets vpk build a delta package against it; the first has none
           vpk download github --repoUrl $env:REPO_URL --token $env:GH_TOKEN --channel $env:CHANNEL @pre
           if ($LASTEXITCODE -ne 0) { Write-Host "No previous release in channel $env:CHANNEL" }
