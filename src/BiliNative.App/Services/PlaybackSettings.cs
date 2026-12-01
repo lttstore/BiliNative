@@ -60,6 +60,19 @@ internal sealed class PlaybackSettings
     /// </summary>
     public int SuperResolutionChoice { get; set; }
 
+    /// <summary>
+    /// 仅在全屏时启用超分: the picture is enlarged no further than it is shown, so in a window smaller than the
+    /// result it is not enlarged at all. Off, it is enlarged to the chosen resolution in any window and the
+    /// renderer fits that to the window, which keeps resizing and leaving fullscreen from changing the filter.
+    /// </summary>
+    public bool SuperResolutionFullScreenOnly { get; set; } = true;
+
+    /// <summary>
+    /// 后台运行时保持超分运行: super resolution keeps the graphics adapter while the player is minimized or covered,
+    /// so coming back to it does not hold the picture while the renderer moves; the adapter then never rests.
+    /// </summary>
+    public bool SuperResolutionInBackground { get; set; }
+
     /// <summary>智能补帧 (experimental): doubles the frame rate of videos at 30 fps or less where the GPU supports it.</summary>
     public bool FrameInterpolation { get; set; }
 

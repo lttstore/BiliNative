@@ -17,8 +17,9 @@ internal enum SuperResolutionFailure
 /// <summary>
 /// Runs super resolution in one player while it is asked for and the picture is on screen: the player renders on
 /// the adapter that provides it, and a filter in its video chain enlarges each frame towards the
-/// <see cref="Target"/>, by no more than the picture is shown larger than it is. The renderer's own scaler does
-/// what is left.
+/// <see cref="Target"/>. By default it enlarges by no more than the picture is shown larger than it is, and the
+/// renderer's own scaler does what is left; with <see cref="PlaybackSettings.SuperResolutionFullScreenOnly"/> off it
+/// enlarges to the target whatever the window, and the renderer fits the result to it.
 /// <para>
 /// Whatever changes the factor (another video or stream, the window's size, the target, the settings, the power
 /// source) is followed after it has settled, on a worker thread: the state of the player is read from its playback
@@ -107,7 +108,7 @@ internal sealed class SuperResolution : IDisposable
         player.VideoReconfigured += OnPictureChanged;
         player.WindowResized += OnWindowResized;
         player.LogMessage += OnLog;
-        PlaybackTuning.Changed += Follow;
+        PlaybackTuning.Changed += OnTuningChanged;
     }
 
     /// <summary>
@@ -172,7 +173,7 @@ internal sealed class SuperResolution : IDisposable
 
     public void Dispose()
     {
-        PlaybackTuning.Changed -= Follow;
+        PlaybackTuning.Changed -= OnTuningChanged;
         _player.VideoReconfigured -= OnPictureChanged;
         _player.WindowResized -= OnWindowResized;
         _player.LogMessage -= OnLog;
@@ -193,6 +194,13 @@ internal sealed class SuperResolution : IDisposable
             _wantedAdapter = adapter;
             Schedule(PromptTime);
         }
+    }
+
+    /// <summary>The settings may also change how far the picture is enlarged.</summary>
+    private void OnTuningChanged()
+    {
+        Follow();
+        Schedule(PromptTime);
     }
 
     private void OnPictureChanged() => Schedule(PromptTime);
@@ -318,8 +326,11 @@ internal sealed class SuperResolution : IDisposable
             // Nothing is shown; what is in the chain suits the next picture as well as anything.
             return;
         }
-        var shown = Math.Max(picture.ShownWidth / picture.Width, picture.ShownHeight / picture.Height);
-        var scale = Math.Min(SuperResolutionLadder.Scale(_target, picture.Width, picture.Height, _displayLimit), shown);
+        var scale = SuperResolutionLadder.Scale(_target, picture.Width, picture.Height, _displayLimit);
+        if (PlaybackTuning.Settings.SuperResolutionFullScreenOnly)
+        {
+            scale = Math.Min(scale, Math.Max(picture.ShownWidth / picture.Width, picture.ShownHeight / picture.Height));
+        }
         var source = (picture.Width, picture.Height);
         if (scale < SuperResolutionLadder.MinimumScale || source == _rejected)
         {

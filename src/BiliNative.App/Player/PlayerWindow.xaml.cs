@@ -155,6 +155,7 @@ public sealed partial class PlayerWindow : Window
         _pictureWatch = DispatcherQueue.CreateTimer();
         _pictureWatch.Interval = TimeSpan.FromSeconds(1);
         _pictureWatch.Tick += (_, _) => WatchPicture();
+        Tuning.PlaybackTuning.Changed += OnTuningChanged;
         _rateMeter = new PlaybackRateMeter(_mpv);
         VideoInfo.Attach(_mpv, _rateMeter);
         VideoInfo.CloseRequested += () => SetVideoInfoWanted(false);
@@ -169,6 +170,7 @@ public sealed partial class PlayerWindow : Window
         _mpv.PlaybackRestarted += OnVideoShapeMayHaveChanged;
         Closed += (_, _) =>
         {
+            Tuning.PlaybackTuning.Changed -= OnTuningChanged;
             _fullScreenTransition?.Overlay.Dispose();
             ReleaseWindowedImage();
             _subtitles.Dispose();
@@ -558,6 +560,7 @@ public sealed partial class PlayerWindow : Window
     /// <summary>
     /// Hands the target to the super resolution of the player. While there is one, the picture is watched: super
     /// resolution rests while the window is hidden, minimized or covered, a game in front needs the adapter more.
+    /// Kept running in the background, it rests only while the window is hidden.
     /// </summary>
     private void SyncSuperResolution()
     {
@@ -565,7 +568,7 @@ public sealed partial class PlayerWindow : Window
         VideoInfo.IsSuperResolutionAsked = ViewModel.SuperResolutionTarget != 0;
         _coveredChecks = 0;
         _superResolution.IsOnScreen = _isShown;
-        if (_isShown && ViewModel.SuperResolutionTarget != 0)
+        if (_isShown && ViewModel.SuperResolutionTarget != 0 && !Tuning.PlaybackTuning.Settings.SuperResolutionInBackground)
         {
             _pictureWatch.Start();
         }
@@ -574,6 +577,9 @@ public sealed partial class PlayerWindow : Window
             _pictureWatch.Stop();
         }
     }
+
+    /// <summary>Called on the thread that changed the settings.</summary>
+    private void OnTuningChanged() => DispatcherQueue.TryEnqueue(SyncSuperResolution);
 
     /// <summary>A picture that has been out of sight for two looks in a row counts as covered; one in sight counts at once.</summary>
     private void WatchPicture()

@@ -61,6 +61,18 @@ public sealed partial class PlaybackSettingsView : UserControl
         SaveAndSync();
     }
 
+    private void OnSuperResolutionFullScreenToggleClick(object sender, RoutedEventArgs e)
+    {
+        _settings.SuperResolutionFullScreenOnly = SuperResolutionFullScreenToggle.IsChecked == true;
+        SaveAndSync();
+    }
+
+    private void OnSuperResolutionBackgroundToggleClick(object sender, RoutedEventArgs e)
+    {
+        _settings.SuperResolutionInBackground = SuperResolutionBackgroundToggle.IsChecked == true;
+        SaveAndSync();
+    }
+
     private void OnPowerSaveToggleClick(object sender, RoutedEventArgs e)
     {
         _settings.PowerSaveOnBattery = PowerSaveToggle.IsChecked == true;
@@ -87,6 +99,10 @@ public sealed partial class PlaybackSettingsView : UserControl
             var usable = supported && PlaybackTuning.IsDriverSuperResolutionOn;
             SuperResolutionToggle.IsEnabled = usable;
             SuperResolutionToggle.IsChecked = usable && _settings.SuperResolution == PlaybackSettings.SuperResolutionRtx;
+            SuperResolutionFullScreenToggle.IsEnabled = SuperResolutionToggle.IsChecked == true;
+            SuperResolutionFullScreenToggle.IsChecked = _settings.SuperResolutionFullScreenOnly;
+            SuperResolutionBackgroundToggle.IsEnabled = SuperResolutionToggle.IsChecked == true;
+            SuperResolutionBackgroundToggle.IsChecked = _settings.SuperResolutionInBackground;
             SuperResolutionNote.Text = !supported
                 ? "需要 NVIDIA RTX 显卡，这台电脑上没有找到。"
                 : !usable

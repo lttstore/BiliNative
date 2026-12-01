@@ -90,6 +90,28 @@
                     Style="{StaticResource NoteStyle}" />
 
                 <CheckBox
+                    x:Name="SuperResolutionFullScreenToggle"
+                    Margin="24,12,0,0"
+                    Click="OnSuperResolutionFullScreenToggleClick"
+                    Content="仅在全屏时启用超分"
+                    Style="{StaticResource BiliCheckBoxStyle}" />
+                <TextBlock
+                    Margin="48,6,0,0"
+                    Style="{StaticResource NoteStyle}"
+                    Text="开启时只在画面放大显示（如全屏）时超分。关闭后在窗口里也按所选档位超分，调整窗口大小或进出全屏时画面不会中断，但显卡负担更重。" />
+
+                <CheckBox
+                    x:Name="SuperResolutionBackgroundToggle"
+                    Margin="24,12,0,0"
+                    Click="OnSuperResolutionBackgroundToggleClick"
+                    Content="后台运行时保持超分运行"
+                    Style="{StaticResource BiliCheckBoxStyle}" />
+                <TextBlock
+                    Margin="48,6,0,0"
+                    Style="{StaticResource NoteStyle}"
+                    Text="播放器最小化或被其他窗口挡住时不暂停超分，切回时不再卡顿；显卡始终保持高负载，可能拖慢其他程序。" />
+
+                <CheckBox
                     x:Name="PowerSaveToggle"
                     Margin="0,16,0,0"
                     Click="OnPowerSaveToggleClick"
