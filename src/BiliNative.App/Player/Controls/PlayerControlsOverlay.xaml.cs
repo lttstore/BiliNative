@@ -478,16 +478,7 @@ public sealed partial class PlayerControlsOverlay : UserControl
             : current is null ? "自动" : current.Description.Split(' ')[0];
         QualityHost.Visibility = !_miniLayout && qualities.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         SuperResolutionButton.Visibility = offered ? QualityHost.Visibility : Visibility.Collapsed;
-        // On the button itself: a text block of its own would take the theme's text colour, which the light player
-        // theme makes dark on the dark control bar.
-        if (vm.IsSuperResolutionMenuOn)
-        {
-            SuperResolutionButton.Foreground = (Brush)Resources["PlayerPrimaryBrush"];
-        }
-        else
-        {
-            SuperResolutionButton.ClearValue(Control.ForegroundProperty);
-        }
+        SuperResolutionButton.IsChecked = vm.IsSuperResolutionMenuOn;
     }
 
     /// <summary>The qualities the menu lists: those of the stream, or the one a downloaded file was saved in.</summary>

@@ -1036,12 +1036,12 @@
                         Grid.Column="2"
                         Orientation="Horizontal">
 
-                        <Button
+                        <ToggleButton
                             x:Name="SuperResolutionButton"
                             Margin="0,0,14,0"
                             Click="OnSuperResolutionButtonClick"
                             Content="超分"
-                            Style="{StaticResource PlayerCtrlTextButtonStyle}"
+                            Style="{StaticResource PlayerCtrlTextToggleStyle}"
                             Visibility="Collapsed" />
 
                         <Grid
