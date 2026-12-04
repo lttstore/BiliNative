@@ -16,8 +16,7 @@
 
     <ScrollViewer
         x:Name="Scroller"
-        Style="{StaticResource PageScrollViewerStyle}"
-        ViewChanged="OnScrollViewChanged">
+        Style="{StaticResource PageScrollViewerStyle}">
         <!--  .i_wrapper: max 1780 wide, centred; rows carry their own 40px side padding  -->
         <Grid
             x:Name="Wrapper"

@@ -63,9 +63,13 @@ public sealed partial class DynamicPage : Page, IShellPage
     private bool _atTop = true;
     private bool _smallLive;
 
+    /// <summary>Keeps 关注直播 10 below the top of the scroll area while the cards scroll.</summary>
+    private readonly ScrollPin _livePin;
+
     public DynamicPage()
     {
         InitializeComponent();
+        _livePin = new ScrollPin(AllScroller, LiveColumn, LiveShift, () => 0);
 
         _tab = AppSettings.Current.DynamicTab == VideoTabSetting ? VideoTab : AllTab;
         _tabs.SetItems(["综合", "视频"]);
@@ -601,11 +605,6 @@ public sealed partial class DynamicPage : Page, IShellPage
 
     private void OnScrollViewChanged(object? sender, ScrollViewerViewChangedEventArgs e)
     {
-        if (ReferenceEquals(sender, AllScroller))
-        {
-            // 关注直播 stays 10 below the top of the scroll area.
-            LiveShift.Y = AllScroller.VerticalOffset;
-        }
         UpdateFloatButtons();
     }
 

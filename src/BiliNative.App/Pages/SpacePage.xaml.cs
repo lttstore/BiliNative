@@ -42,9 +42,13 @@ public sealed partial class SpacePage : Page
     /// <summary>The header shows a profile that can be followed (loaded, not deleted).</summary>
     private bool _followable;
 
+    /// <summary>Keeps the tab row pinned to the top of the scroll area once the header has scrolled away.</summary>
+    private readonly ScrollPin _navPin;
+
     public SpacePage()
     {
         InitializeComponent();
+        _navPin = new ScrollPin(Scroller, Nav, NavShift, () => StickyOffset);
         NavTabs.SetItems(Tabs.Select(tab => tab.Title));
         NavTabs.SelectionChanged += (_, index) => SelectTab(index);
         Header.FollowRequested += () => _ = ToggleFollowAsync();
@@ -122,10 +126,6 @@ public sealed partial class SpacePage : Page
             Scroller.ChangeView(null, StickyOffset, null, true);
         }
     }
-
-    /// <summary>Keeps the tab row pinned to the top of the scroll area once the header has scrolled away.</summary>
-    private void OnScrollViewChanged(object? sender, ScrollViewerViewChangedEventArgs e)
-        => NavShift.Y = Math.Max(0, Scroller.VerticalOffset - StickyOffset);
 
     /// <summary>Replaces the tabs with a message about the whole space; the header stays when it has a profile to show.</summary>
     private void ShowSpaceState(string text, bool keepHeader)

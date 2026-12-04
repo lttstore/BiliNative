@@ -1,4 +1,5 @@
 using System.Globalization;
+using BiliNative.App.Controls;
 using BiliNative.App.Services;
 using BiliNative.Network.Media;
 using BiliNative.App.Models;
@@ -35,9 +36,13 @@ public sealed partial class MinePage : Page
     private readonly FrameworkElement?[] _tabs = new FrameworkElement?[4];
     private int _selectedTab = -1;
 
+    /// <summary>Keeps the tab row pinned to the top of the scroll area once the user card has scrolled away.</summary>
+    private readonly ScrollPin _navPin;
+
     public MinePage()
     {
         InitializeComponent();
+        _navPin = new ScrollPin(Scroller, Nav, NavShift, () => Wrapper.RowDefinitions[0].ActualHeight + Nav.Margin.Top);
         Loaded += (_, _) =>
         {
             AccountService.Changed += ApplyAccount;
@@ -177,12 +182,5 @@ public sealed partial class MinePage : Page
         {
             tab.PlayAll();
         }
-    }
-
-    /// <summary>Keeps the tab row pinned to the top of the scroll area once the user card has scrolled away.</summary>
-    private void OnScrollViewChanged(object? sender, ScrollViewerViewChangedEventArgs e)
-    {
-        var naturalTop = Wrapper.RowDefinitions[0].ActualHeight + Nav.Margin.Top;
-        NavShift.Y = Math.Max(0, Scroller.VerticalOffset - naturalTop);
     }
 }
