@@ -61,6 +61,9 @@ public static class PlayerWindowManager
         window?.AppWindow.Hide();
         window?.CloseForReal();
 
+        // A slider dragged just before closing may still have its settings save waiting.
+        AppSettings.Current.FlushPendingSave();
+
         // Measured node results are saved in the background; write the latest state before the process exits.
         try
         {

@@ -442,42 +442,84 @@ public sealed partial class PlayerViewModel : ObservableObject
 
     #region Danmaku settings
 
-    [ObservableProperty]
-    public partial bool BlockScroll { get; set; }
+    // Every setting of the danmaku settings panel is kept in the settings and carried into the next launch.
+    private static DanmakuSettings DanmakuPrefs => AppSettings.Current.Danmaku;
 
     [ObservableProperty]
-    public partial bool BlockTopBottom { get; set; }
+    public partial bool BlockScroll { get; set; } = DanmakuPrefs.BlockScroll;
+
+    partial void OnBlockScrollChanged(bool value) => KeepDanmaku(s => s.BlockScroll = value);
 
     [ObservableProperty]
-    public partial bool BlockColor { get; set; }
+    public partial bool BlockTopBottom { get; set; } = DanmakuPrefs.BlockTopBottom;
+
+    partial void OnBlockTopBottomChanged(bool value) => KeepDanmaku(s => s.BlockTopBottom = value);
 
     [ObservableProperty]
-    public partial bool BlockAdvanced { get; set; }
+    public partial bool BlockColor { get; set; } = DanmakuPrefs.BlockColor;
+
+    partial void OnBlockColorChanged(bool value) => KeepDanmaku(s => s.BlockColor = value);
 
     [ObservableProperty]
-    public partial bool DanmakuScaleWithScreen { get; set; } = true;
+    public partial bool BlockAdvanced { get; set; } = DanmakuPrefs.BlockAdvanced;
+
+    partial void OnBlockAdvancedChanged(bool value) => KeepDanmaku(s => s.BlockAdvanced = value);
 
     [ObservableProperty]
-    public partial bool DanmakuAvoidSubtitle { get; set; }
+    public partial bool DanmakuScaleWithScreen { get; set; } = DanmakuPrefs.ScaleWithScreen;
+
+    partial void OnDanmakuScaleWithScreenChanged(bool value) => KeepDanmaku(s => s.ScaleWithScreen = value);
 
     [ObservableProperty]
-    public partial bool DanmakuSmartShield { get; set; }
+    public partial bool DanmakuAvoidSubtitle { get; set; } = DanmakuPrefs.AvoidSubtitle;
+
+    partial void OnDanmakuAvoidSubtitleChanged(bool value) => KeepDanmaku(s => s.AvoidSubtitle = value);
+
+    [ObservableProperty]
+    public partial bool DanmakuSmartShield { get; set; } = DanmakuPrefs.SmartShield;
+
+    partial void OnDanmakuSmartShieldChanged(bool value) => KeepDanmaku(s => s.SmartShield = value);
 
     /// <summary>Index into <see cref="DanmakuAreaSteps"/>.</summary>
     [ObservableProperty]
-    public partial int DanmakuAreaIndex { get; set; } = 1;
+    public partial int DanmakuAreaIndex { get; set; } = DanmakuPrefs.AreaIndex;
+
+    partial void OnDanmakuAreaIndexChanged(int value) => KeepDanmaku(s => s.AreaIndex = value, slider: true);
 
     /// <summary>10..100 percent.</summary>
     [ObservableProperty]
-    public partial int DanmakuOpacity { get; set; } = 70;
+    public partial int DanmakuOpacity { get; set; } = DanmakuPrefs.Opacity;
+
+    partial void OnDanmakuOpacityChanged(int value) => KeepDanmaku(s => s.Opacity = value, slider: true);
 
     /// <summary>50..170 percent.</summary>
     [ObservableProperty]
-    public partial int DanmakuFontScale { get; set; } = 90;
+    public partial int DanmakuFontScale { get; set; } = DanmakuPrefs.FontScale;
+
+    partial void OnDanmakuFontScaleChanged(int value) => KeepDanmaku(s => s.FontScale = value, slider: true);
 
     /// <summary>Index into <see cref="DanmakuSpeedNames"/>.</summary>
     [ObservableProperty]
-    public partial int DanmakuSpeedIndex { get; set; } = 2;
+    public partial int DanmakuSpeedIndex { get; set; } = DanmakuPrefs.SpeedIndex;
+
+    partial void OnDanmakuSpeedIndexChanged(int value) => KeepDanmaku(s => s.SpeedIndex = value, slider: true);
+
+    /// <summary>
+    /// Writes a danmaku setting to the settings file. A slider changes its value with every move of the pointer, so
+    /// its saves wait for the drag to settle.
+    /// </summary>
+    private static void KeepDanmaku(Action<DanmakuSettings> apply, bool slider = false)
+    {
+        apply(DanmakuPrefs);
+        if (slider)
+        {
+            AppSettings.Current.SaveSoon();
+        }
+        else
+        {
+            AppSettings.Current.Save();
+        }
+    }
 
     /// <summary>Raised with the part's cid when the server accepted a danmaku the account sent from this window.</summary>
     public event Action<long, BiliNative.Network.Models.DanmakuItem>? DanmakuSent;

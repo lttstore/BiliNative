@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using BiliNative.Download;
 using BiliNative.Network.Cdn;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 
 namespace BiliNative.App.Services;
@@ -15,6 +16,11 @@ internal sealed class AppSettings
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BiliNative", "settings.json");
 
     private static readonly object SaveLock = new();
+
+    private static readonly TimeSpan SaveDelay = TimeSpan.FromMilliseconds(500);
+
+    private DispatcherQueueTimer? _saveTimer;
+    private bool _savePending;
 
     /// <summary>Theme picked in the settings or with the sidebar toggle: "light" or "dark"; null follows the system theme.</summary>
     public string? Theme { get; set; }
@@ -38,6 +44,8 @@ internal sealed class AppSettings
     public PlaybackSettings Playback { get; set; } = new();
 
     public SubtitleSettings Subtitles { get; set; } = new();
+
+    public DanmakuSettings Danmaku { get; set; } = new();
 
     [JsonIgnore]
     public ElementTheme ThemeValue
@@ -76,6 +84,8 @@ internal sealed class AppSettings
                 loaded.Playback.Normalize();
                 loaded.Subtitles ??= new SubtitleSettings();
                 loaded.Subtitles.Normalize();
+                loaded.Danmaku ??= new DanmakuSettings();
+                loaded.Danmaku.Normalize();
                 return loaded;
             }
         }
@@ -86,9 +96,44 @@ internal sealed class AppSettings
         return new AppSettings();
     }
 
+    /// <summary>
+    /// Saves once changes have stopped for <see cref="SaveDelay"/>: for values a slider changes many times a second.
+    /// Called on a UI thread; elsewhere it saves at once. <see cref="Save"/> and <see cref="FlushPendingSave"/>
+    /// write a pending save straight away.
+    /// </summary>
+    public void SaveSoon()
+    {
+        if (_saveTimer is null)
+        {
+            if (DispatcherQueue.GetForCurrentThread() is not { } queue)
+            {
+                Save();
+                return;
+            }
+            _saveTimer = queue.CreateTimer();
+            _saveTimer.IsRepeating = false;
+            _saveTimer.Interval = SaveDelay;
+            _saveTimer.Tick += (_, _) => FlushPendingSave();
+        }
+        _savePending = true;
+        _saveTimer.Stop();
+        _saveTimer.Start();
+    }
+
+    /// <summary>Writes a save <see cref="SaveSoon"/> is still waiting with; nothing when there is none.</summary>
+    public void FlushPendingSave()
+    {
+        if (_savePending)
+        {
+            Save();
+        }
+    }
+
     /// <summary>Writes the file through a temporary file so a crash never leaves a partial settings.json.</summary>
     public void Save()
     {
+        _savePending = false;
+        _saveTimer?.Stop();
         lock (SaveLock)
         {
             try
