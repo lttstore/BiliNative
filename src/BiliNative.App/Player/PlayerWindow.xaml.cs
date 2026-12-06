@@ -170,6 +170,7 @@ public sealed partial class PlayerWindow : Window
         VideoArea.AddHandler(UIElement.RightTappedEvent, new RightTappedEventHandler(OnVideoAreaRightTapped), true);
         _playback = new PlaybackController(viewModel, _mpv, App.Bili, App.Cdn, DispatcherQueue, _surface);
         _danmaku = new DanmakuController(viewModel, _mpv, App.Bili, DispatcherQueue, AppWindow, DanmakuHost, VideoHost);
+        _thumbnailButtons = new TaskbarThumbnailButtons(_hwnd, viewModel);
         _subtitles = new Subtitles.SubtitleController(viewModel, SubtitleOverlay, Controls.SubtitleMenu, DispatcherQueue, App.Bili.Options.UserAgent);
         _playback.PlayUrlLoaded += _subtitles.OnStreamsLoaded;
         SubtitleOverlay.ControlsVisible = Controls.AreControlsVisible;
@@ -179,6 +180,7 @@ public sealed partial class PlayerWindow : Window
         Closed += (_, _) =>
         {
             Tuning.PlaybackTuning.Changed -= OnTuningChanged;
+            _thumbnailButtons.Dispose();
             _fullScreenTransition?.Overlay.Dispose();
             ReleaseWindowedImage();
             _subtitles.Dispose();
@@ -205,6 +207,7 @@ public sealed partial class PlayerWindow : Window
     private bool _videoInfoWanted;
     private readonly PlaybackController _playback;
     private readonly DanmakuController _danmaku;
+    private readonly TaskbarThumbnailButtons _thumbnailButtons;
     private readonly Subtitles.SubtitleController _subtitles;
     private readonly PlayerActions _actions;
     private readonly WatchProgressReporter _progress;
