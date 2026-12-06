@@ -8,7 +8,7 @@ namespace BiliNative.App.Pages.Home;
 /// <summary>
 /// Items of a card grid: loaded cards (<see cref="VideoCardItem"/>s and the other card data types) and
 /// <see cref="SkeletonItem"/> placeholders.
-/// Each mutation raises a single change notification.
+/// Each mutation raises a single change notification, except <see cref="ResolveSkeletons"/>, which raises up to two.
 /// </summary>
 internal sealed class RecommendFeedCollection : ObservableCollection<object>
 {
@@ -39,21 +39,41 @@ internal sealed class RecommendFeedCollection : ObservableCollection<object>
     }
 
     /// <summary>
-    /// Replaces the <paramref name="count"/> skeletons at <paramref name="start"/> with the loaded items.
-    /// Reported as a reset so the grid re-realizes its pinned first element together with the rest.
+    /// Replaces the <paramref name="count"/> skeletons at <paramref name="start"/> with the loaded items. Reported as a
+    /// replacement of as many skeletons as there are items, then a removal of the skeletons or an addition of the items
+    /// left over, so the grid keeps the cards before <paramref name="start"/> and their covers stay on screen.
     /// </summary>
     public void ResolveSkeletons(int start, int count, IReadOnlyList<object> loaded)
     {
-        for (var i = 0; i < count; i++)
+        var replaced = Math.Min(count, loaded.Count);
+        if (replaced > 0)
         {
-            Items.RemoveAt(start);
+            var oldItems = new List<object>(replaced);
+            var newItems = new List<object>(replaced);
+            for (var i = 0; i < replaced; i++)
+            {
+                oldItems.Add(Items[start + i]);
+                newItems.Add(loaded[i]);
+                Items[start + i] = loaded[i];
+            }
+            SkeletonCount -= replaced;
+            OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Replace, newItems, oldItems, start));
         }
-        for (var i = 0; i < loaded.Count; i++)
+
+        if (count > replaced)
         {
-            Items.Insert(start + i, loaded[i]);
+            RemoveSkeletons(start + replaced, count - replaced);
         }
-        SkeletonCount -= count;
-        OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
+        else if (loaded.Count > replaced)
+        {
+            var added = new List<object>(loaded.Count - replaced);
+            for (var i = replaced; i < loaded.Count; i++)
+            {
+                Items.Insert(start + i, loaded[i]);
+                added.Add(loaded[i]);
+            }
+            OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Add, added, start + replaced));
+        }
     }
 
     /// <summary>Removes the loaded cards matching <paramref name="match"/>; skeletons stay in place.</summary>

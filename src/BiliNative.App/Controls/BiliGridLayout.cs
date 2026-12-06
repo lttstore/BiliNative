@@ -61,14 +61,66 @@ public sealed partial class BiliGridLayout : VirtualizingLayout
 
     protected override void OnItemsChangedCore(VirtualizingLayoutContext context, object source, NotifyCollectionChangedEventArgs args)
     {
-        if (context.LayoutState is State state
-            && !(args.Action == NotifyCollectionChangedAction.Add && args.NewStartingIndex > state.Last))
+        if (context.LayoutState is State state && !KeepRealizedElements(context, state, args))
         {
             RecycleRange(context, state, state.First, state.Last);
             state.First = state.Last = -1;
             state.ItemHeight = -1;
         }
         InvalidateMeasure();
+    }
+
+    /// <summary>
+    /// Follows a change after the first item without recycling the elements before it, so the cards on screen keep
+    /// their covers while the items after them change (skeletons resolving into a loaded page). Before this runs, the
+    /// repeater has moved the indices of the elements after an added or removed range and cleared the elements of
+    /// removed items; it leaves the elements of replaced items realized with their old data, so those are recycled here.
+    /// False when everything is realized again: a reset, a move, a change of the first item, whose height sizes every
+    /// item, or a replacement by a different number of items.
+    /// </summary>
+    private static bool KeepRealizedElements(VirtualizingLayoutContext context, State state, NotifyCollectionChangedEventArgs args)
+    {
+        switch (args.Action)
+        {
+            case NotifyCollectionChangedAction.Add when args.NewStartingIndex > 0:
+            {
+                var index = args.NewStartingIndex;
+                var count = args.NewItems!.Count;
+                if (index <= state.Last)
+                {
+                    if (index <= state.First)
+                    {
+                        state.First += count;
+                    }
+                    state.Last += count;
+                }
+                return true;
+            }
+            case NotifyCollectionChangedAction.Remove when args.OldStartingIndex > 0:
+            {
+                var index = args.OldStartingIndex;
+                var count = args.OldItems!.Count;
+                if (index <= state.Last)
+                {
+                    state.First = index + count <= state.First ? state.First - count : Math.Min(state.First, index);
+                    state.Last = Math.Max(state.Last - count, index - 1);
+                    if (state.Last < state.First)
+                    {
+                        state.First = state.Last = -1;
+                    }
+                }
+                return true;
+            }
+            case NotifyCollectionChangedAction.Replace
+                when args.NewStartingIndex > 0 && args.NewItems!.Count == args.OldItems!.Count:
+            {
+                var index = args.NewStartingIndex;
+                RecycleRange(context, state, Math.Max(index, state.First), Math.Min(state.Last, index + args.NewItems.Count - 1));
+                return true;
+            }
+            default:
+                return false;
+        }
     }
 
     protected override Size MeasureOverride(VirtualizingLayoutContext context, Size availableSize)
