@@ -2341,11 +2341,11 @@ public sealed partial class PlayerWindow : Window
                 break;
             case BracketLeftKey:
             case CommaKey when !shift:
-                vm.MovePart(-1);
+                vm.MoveEpisode(-1);
                 break;
             case BracketRightKey:
             case PeriodKey when !shift:
-                vm.MovePart(1);
+                vm.MoveEpisode(1);
                 break;
             case VirtualKey.F when !repeat:
                 ToggleFullScreen();

@@ -181,6 +181,7 @@ public sealed partial class PlayerControlsOverlay : UserControl
         }
 
         BuildSpeedMenu();
+        InitializeEpisodes();
     }
 
     public PlayerViewModel? ViewModel { get; private set; }
@@ -266,6 +267,10 @@ public sealed partial class PlayerControlsOverlay : UserControl
             case nameof(PlayerViewModel.PartInfo):
                 Progress.SetChapters(ViewModel!.PartInfo?.Chapters ?? []);
                 break;
+            case nameof(PlayerViewModel.Episodes):
+            case nameof(PlayerViewModel.EpisodeIndex):
+                SyncEpisodes();
+                break;
             case nameof(PlayerViewModel.Volume):
             case nameof(PlayerViewModel.IsMuted):
                 SyncVolume();
@@ -335,6 +340,7 @@ public sealed partial class PlayerControlsOverlay : UserControl
         SyncFrameRate();
         SyncDanmakuSettings();
         SyncSettingRadios();
+        SyncEpisodes();
     }
 
     private void SyncTime()
@@ -862,10 +868,10 @@ public sealed partial class PlayerControlsOverlay : UserControl
         }
     }
 
-    /// <summary>Esc: closes the pinned popup, if there is one.</summary>
+    /// <summary>Esc: closes the pinned popup and the episode panel, if there are any.</summary>
     public bool ClosePinnedPopup()
     {
-        var closed = false;
+        var closed = CloseEpisodePanel();
         foreach (var entry in _hoverPopups)
         {
             if (entry.Pinned)
@@ -881,10 +887,15 @@ public sealed partial class PlayerControlsOverlay : UserControl
         return closed;
     }
 
-    /// <summary>A press anywhere outside a pinned popup and its trigger closes it.</summary>
+    /// <summary>
+    /// A press anywhere outside a pinned popup and its trigger closes it. A press on the picture closes the episode
+    /// panel, and the tap it makes then does not pause.
+    /// </summary>
     private void OnSurfacePointerPressed(object sender, PointerRoutedEventArgs e)
     {
-        var closed = false;
+        var source = e.OriginalSource as DependencyObject;
+        var closed = _episodePanelDismissTap = _episodePanelOpen
+            && !IsWithin(source, EpisodePanel) && !IsWithin(source, ControlWrap) && CloseEpisodePanel();
         foreach (var entry in _hoverPopups)
         {
             if (entry.Pinned && !IsWithin(e.OriginalSource as DependencyObject, entry.Host))
@@ -1016,6 +1027,7 @@ public sealed partial class PlayerControlsOverlay : UserControl
         {
             _miniLayout = miniLayout;
             CloseAllPopups();
+            CloseEpisodePanel();
             CollapseDanmakuInput();
             ControlLayer.OpacityTransition.Duration = TimeSpan.FromSeconds(miniLayout ? 0.25 : 0.2);
             Progress.IsCompact = miniLayout;
@@ -1029,6 +1041,7 @@ public sealed partial class PlayerControlsOverlay : UserControl
             SyncSuperResolutionButton();
             SyncFrameRate();
             SpeedHost.Visibility = full;
+            EpisodeHost.Visibility = miniLayout || ViewModel?.Episodes is null ? Visibility.Collapsed : Visibility.Visible;
             SubtitleHost.Visibility = full;
             SettingHost.Visibility = full;
             FullScreenButton.Visibility = full;
@@ -1112,6 +1125,7 @@ public sealed partial class PlayerControlsOverlay : UserControl
         || Progress.IsActive
         || IsEditingText
         || HasPinnedPopup
+        || _episodePanelOpen
         || (_miniLayout && _windowActive);
 
     private void UpdateAutoHide()
@@ -1418,8 +1432,9 @@ public sealed partial class PlayerControlsOverlay : UserControl
 
     private void OnSurfaceTapped(object sender, TappedRoutedEventArgs e)
     {
-        if (_miniLayout)
+        if (_miniLayout || _episodePanelDismissTap)
         {
+            _episodePanelDismissTap = false;
             return;
         }
         if (_surfaceTapTimer is null)

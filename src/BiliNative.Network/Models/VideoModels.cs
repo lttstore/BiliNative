@@ -39,7 +39,11 @@ public sealed record VideoCard
 public sealed record VideoStatistics(long View, long Danmaku, long Reply, long Favorite, long Coin, long Share, long Like);
 
 /// <summary>One part (分P) of a video.</summary>
-public sealed record VideoPage(long Cid, int Page, string Title, int DurationSeconds, int Width, int Height, int Rotate);
+public sealed record VideoPage(long Cid, int Page, string Title, int DurationSeconds, int Width, int Height, int Rotate)
+{
+    /// <summary>A frame from the start of the part, which serves as its cover; empty when the server has none.</summary>
+    public string FirstFrameUrl { get; init; } = string.Empty;
+}
 
 /// <summary>A tag attached to a video.</summary>
 public sealed record VideoTag(long Id, string Name, string? Type, string? JumpUrl);

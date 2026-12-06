@@ -79,6 +79,38 @@ public sealed partial class PlayerViewModel : ObservableObject
     [ObservableProperty]
     public partial long CurrentCid { get; private set; }
 
+    /// <summary>
+    /// What the 选集 lists offer: the videos of the collection the video belongs to, or its parts; null for a
+    /// single video. Kept while another entry of the same list loads.
+    /// </summary>
+    [ObservableProperty]
+    public partial EpisodeList? Episodes { get; private set; }
+
+    /// <summary>Position of the video being played in <see cref="Episodes"/>; -1 when there is no list.</summary>
+    [ObservableProperty]
+    public partial int EpisodeIndex { get; private set; } = -1;
+
+    partial void OnDetailChanged(VideoDetail? value)
+    {
+        if (value is not null)
+        {
+            var list = EpisodeList.From(value);
+            if (list is null || !list.HasSameEntries(Episodes))
+            {
+                Episodes = list;
+            }
+        }
+        else if (Episodes is { } list && !list.Entries.Any(e => e.Bvid == Request?.Bvid))
+        {
+            Episodes = null;
+        }
+        UpdateEpisodeIndex();
+    }
+
+    partial void OnCurrentCidChanged(long value) => UpdateEpisodeIndex();
+
+    private void UpdateEpisodeIndex() => EpisodeIndex = Episodes?.IndexOf(Detail?.Bvid ?? Request?.Bvid, CurrentCid) ?? -1;
+
     public ObservableCollection<RelatedVideo> Related { get; } = [];
 
     public ObservableCollection<VideoComment> Comments { get; } = [];
@@ -950,18 +982,46 @@ public sealed partial class PlayerViewModel : ObservableObject
     }
 
     /// <summary>
-    /// Opens the previous or next part of a multi-part video; nothing happens past the first or last part.
+    /// Opens the previous or next episode: the adjacent part of a multi-part video, and past its first or last part
+    /// the adjacent video of its collection. Nothing happens past the ends.
     /// </summary>
-    public void MovePart(int delta)
+    public void MoveEpisode(int delta)
     {
-        if (Detail is not { Parts.Count: > 1 } detail)
+        if (AdjacentEpisode(delta) is { } request)
         {
-            return;
+            Open(request);
         }
-        var index = detail.Parts.ToList().FindIndex(p => p.Cid == CurrentCid) + delta;
-        if (index >= 0 && index < detail.Parts.Count)
+    }
+
+    /// <summary>Whether <see cref="MoveEpisode"/> has an episode to open.</summary>
+    public bool CanMoveEpisode(int delta) => AdjacentEpisode(delta) is not null;
+
+    private PlayerLaunchRequest? AdjacentEpisode(int delta)
+    {
+        if (Detail is not { } detail)
         {
-            Open(new PlayerLaunchRequest(detail.Bvid, detail.Parts[index].Cid, detail.Title, detail.Cover) { KeepPart = true });
+            return null;
+        }
+        var parts = detail.Parts;
+        var part = parts.ToList().FindIndex(p => p.Cid == CurrentCid);
+        if (part >= 0 && part + delta >= 0 && part + delta < parts.Count)
+        {
+            return new PlayerLaunchRequest(detail.Bvid, parts[part + delta].Cid, detail.Title, detail.Cover) { KeepPart = true };
+        }
+        if (Episodes is { IsSeason: true } season && EpisodeIndex >= 0
+            && EpisodeIndex + delta >= 0 && EpisodeIndex + delta < season.Entries.Count)
+        {
+            return season.RequestFor(season.Entries[EpisodeIndex + delta], detail);
+        }
+        return null;
+    }
+
+    /// <summary>Opens an entry of the 选集 lists; the one being played stays as it is.</summary>
+    public void OpenEpisode(EpisodeEntry entry)
+    {
+        if (Episodes is { } list && entry.Index != EpisodeIndex)
+        {
+            Open(list.RequestFor(entry, Detail));
         }
     }
 

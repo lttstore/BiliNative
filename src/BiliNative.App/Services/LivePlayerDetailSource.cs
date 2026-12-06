@@ -17,6 +17,8 @@ public sealed class LivePlayerDetailSource(BiliClient client) : IPlayerDetailSou
     private const int CoverHeight = 720;
     private const int RelatedCoverWidth = 320;
     private const int RelatedCoverHeight = 180;
+    private const int EpisodeCoverWidth = 320;
+    private const int EpisodeCoverHeight = 180;
     private const int OwnerFaceSize = 96;
     private const int CommentFaceSize = 80;
     private const int CommentPictureSize = 480;
@@ -48,8 +50,8 @@ public sealed class LivePlayerDetailSource(BiliClient client) : IPlayerDetailSou
         var stat = detail.Stat;
 
         IReadOnlyList<VideoPart> parts = detail.Pages.Count > 0
-            ? detail.Pages.Select(p => new VideoPart(p.Cid, p.Page, p.Title, p.DurationSeconds)).ToList()
-            : [new VideoPart(detail.Cid, 1, detail.Title, detail.DurationSeconds)];
+            ? detail.Pages.Select(p => new VideoPart(p.Cid, p.Page, p.Title, p.DurationSeconds, EpisodeCover(p.FirstFrameUrl))).ToList()
+            : [new VideoPart(detail.Cid, 1, detail.Title, detail.DurationSeconds, EpisodeCover(detail.CoverUrl))];
 
         return new VideoDetail(
             Bvid: detail.Bvid,
@@ -68,8 +70,33 @@ public sealed class LivePlayerDetailSource(BiliClient client) : IPlayerDetailSou
             Stat: new VideoStat(stat.View, stat.Danmaku, stat.Reply, stat.Like, stat.Coin, stat.Favorite, stat.Share),
             Parts: parts,
             Qualities: StandardQualities,
-            IsVipUser: false);
+            IsVipUser: false)
+        {
+            Season = ToSeason(detail.UgcSeason),
+        };
     }
+
+    private static VideoSeason? ToSeason(UgcSeasonSummary? season)
+    {
+        if (season is null)
+        {
+            return null;
+        }
+        var sections = season.Sections
+            .Select(s => new SeasonSection(
+                // A collection that is not divided has one section, named after nothing the viewer chose.
+                season.Sections.Count > 1 ? s.Title : string.Empty,
+                s.Episodes
+                    .Where(e => !string.IsNullOrEmpty(e.Bvid))
+                    .Select(e => new SeasonEpisode(e.Bvid, e.Aid, e.Cid, e.Title, EpisodeCover(e.CoverUrl), e.DurationSeconds))
+                    .ToList()))
+            .Where(s => s.Episodes.Count > 0)
+            .ToList();
+        return sections.Count > 0 ? new VideoSeason(season.Id, season.Title, sections) : null;
+    }
+
+    private static string? EpisodeCover(string url) =>
+        string.IsNullOrEmpty(url) ? null : BiliImageUrl.Resize(url, EpisodeCoverWidth, EpisodeCoverHeight, BiliImageFormat.Jpeg);
 
     public Task<PlayerInfo> GetPlayerInfoAsync(long aid, long cid, CancellationToken cancellationToken) =>
         client.Player.GetPlayerInfoAsync(aid, cid, cancellationToken);

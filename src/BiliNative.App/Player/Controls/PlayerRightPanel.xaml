@@ -788,6 +788,80 @@
                         controls:BiliToolTip.Text="分享（V）" />
                 </Grid>
 
+                <!--
+                    选集: the videos of the collection or the parts of the video, as cards with their covers. The
+                    header folds the list away and opens it again; the list scrolls on its own past 5 cards.
+                -->
+                <StackPanel
+                    x:Name="EpisodeSection"
+                    Padding="0,0,0,8"
+                    BorderBrush="{ThemeResource LineLightBrush}"
+                    BorderThickness="0,0,0,1"
+                    Visibility="Collapsed">
+                    <Grid
+                        x:Name="EpisodeHeader"
+                        Height="44"
+                        Padding="20,0"
+                        controls:HandCursor.IsEnabled="True"
+                        Background="Transparent"
+                        ColumnSpacing="8"
+                        PointerEntered="OnEpisodeHeaderPointerEntered"
+                        PointerExited="OnEpisodeHeaderPointerExited"
+                        Tapped="OnEpisodeHeaderTapped">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal"
+                            Spacing="6">
+                            <TextBlock
+                                x:Name="EpisodeTitleText"
+                                MaxWidth="240"
+                                FontSize="14"
+                                FontWeight="Medium"
+                                Foreground="{ThemeResource Text1Brush}"
+                                TextTrimming="CharacterEllipsis" />
+                            <TextBlock
+                                x:Name="EpisodeCountText"
+                                VerticalAlignment="Center"
+                                FontSize="12"
+                                Foreground="{ThemeResource Text3Brush}" />
+                        </StackPanel>
+                        <StackPanel
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Orientation="Horizontal"
+                            Spacing="4">
+                            <TextBlock
+                                x:Name="EpisodeToggleText"
+                                FontSize="12"
+                                Foreground="{ThemeResource Text2Brush}"
+                                Text="收起" />
+                            <Path
+                                Width="11"
+                                Height="7"
+                                VerticalAlignment="Center"
+                                Data="M 1 1 L 5.5 5.5 L 10 1"
+                                RenderTransformOrigin="0.5,0.5"
+                                Stroke="{Binding Foreground, ElementName=EpisodeToggleText}"
+                                StrokeEndLineCap="Round"
+                                StrokeLineJoin="Round"
+                                StrokeStartLineCap="Round"
+                                StrokeThickness="1.5">
+                                <Path.RenderTransform>
+                                    <RotateTransform x:Name="EpisodeToggleRotation" Angle="180" />
+                                </Path.RenderTransform>
+                            </Path>
+                        </StackPanel>
+                    </Grid>
+                    <local:EpisodeCardList
+                        x:Name="EpisodeCards"
+                        MaxHeight="430"
+                        Margin="8,0" />
+                </StackPanel>
+
                 <!--  Related list: 372x99 cards, no header row  -->
                 <ItemsRepeater
                     x:Name="RelatedRepeater"

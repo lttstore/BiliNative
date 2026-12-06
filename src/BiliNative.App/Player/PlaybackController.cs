@@ -2168,13 +2168,9 @@ internal sealed class PlaybackController : IDisposable
             _mpv.Play();
             return;
         }
-        if (_vm.AutoNext && _vm.Detail is { Parts.Count: > 1 } detail)
+        if (_vm.AutoNext)
         {
-            var index = detail.Parts.ToList().FindIndex(p => p.Cid == _vm.CurrentCid);
-            if (index >= 0 && index + 1 < detail.Parts.Count)
-            {
-                _vm.Open(new PlayerLaunchRequest(detail.Bvid, detail.Parts[index + 1].Cid, detail.Title, detail.Cover) { KeepPart = true });
-            }
+            _vm.MoveEpisode(1);
         }
     }
 

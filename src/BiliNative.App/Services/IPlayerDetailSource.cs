@@ -32,7 +32,19 @@ public sealed record VideoOwner(long Mid, string Name, string? Face, long Fans, 
 
 public sealed record VideoStat(long View, long Danmaku, long Reply, long Like, long Coin, long Favorite, long Share);
 
-public sealed record VideoPart(long Cid, int Page, string Title, int DurationSeconds);
+/// <param name="Cover">A frame from the start of the part, sized for the episode lists; null without one.</param>
+public sealed record VideoPart(long Cid, int Page, string Title, int DurationSeconds, string? Cover = null);
+
+/// <summary>A video of the collection (合集) the opened video belongs to.</summary>
+/// <param name="Cid">Its first part.</param>
+/// <param name="Cover">Sized for the episode lists.</param>
+public sealed record SeasonEpisode(string Bvid, long Aid, long Cid, string Title, string? Cover, int DurationSeconds);
+
+/// <summary>A section of a collection; the title is empty for a collection that is not divided.</summary>
+public sealed record SeasonSection(string Title, IReadOnlyList<SeasonEpisode> Episodes);
+
+/// <summary>The collection (合集) the opened video belongs to.</summary>
+public sealed record VideoSeason(long Id, string Title, IReadOnlyList<SeasonSection> Sections);
 
 /// <summary>A stream quality as returned by the play-url API.</summary>
 /// <param name="Qn">Quality number (e.g. 80 = 1080P).</param>
@@ -53,7 +65,11 @@ public sealed record VideoDetail(
     VideoStat Stat,
     IReadOnlyList<VideoPart> Parts,
     IReadOnlyList<VideoQuality> Qualities,
-    bool IsVipUser);
+    bool IsVipUser)
+{
+    /// <summary>The collection the video belongs to; null when it is in none.</summary>
+    public VideoSeason? Season { get; init; }
+}
 
 public sealed record RelatedVideo(string Bvid, long Cid, string Title, string? Cover, string OwnerName, long View, long Danmaku, int DurationSeconds);
 

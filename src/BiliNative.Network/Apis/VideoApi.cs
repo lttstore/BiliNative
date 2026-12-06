@@ -63,7 +63,10 @@ public sealed class VideoApi
             Stat = new VideoStatistics(
                 stat?.View ?? 0, stat?.Danmaku ?? 0, stat?.Reply ?? 0, stat?.Favorite ?? 0, stat?.Coin ?? 0, stat?.Share ?? 0, stat?.Like ?? 0),
             Pages = (view.Pages ?? []).Select(p => new VideoPage(
-                p.Cid, p.Page, p.Part ?? string.Empty, p.Duration, p.Dimension?.Width ?? 0, p.Dimension?.Height ?? 0, p.Dimension?.Rotate ?? 0)).ToList(),
+                p.Cid, p.Page, p.Part ?? string.Empty, p.Duration, p.Dimension?.Width ?? 0, p.Dimension?.Height ?? 0, p.Dimension?.Rotate ?? 0)
+            {
+                FirstFrameUrl = BiliImageUrl.Normalize(p.FirstFrame),
+            }).ToList(),
             Tags = (data.Tags ?? [])
                 .Where(t => !string.IsNullOrEmpty(t.TagName))
                 .Select(t => new VideoTag(t.TagId, t.TagName!, t.TagType, string.IsNullOrEmpty(t.JumpUrl) ? null : t.JumpUrl))

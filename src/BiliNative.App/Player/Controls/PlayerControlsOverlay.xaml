@@ -441,6 +441,74 @@
             </Rectangle>
         </Grid>
 
+        <!--
+            选集: a translucent panel along the right edge of the video, above the control bar, with the episodes as
+            cards. It slides in from the right and stays until it is closed, an episode is chosen or the video is
+            pressed elsewhere.
+        -->
+        <Grid
+            x:Name="EpisodePanel"
+            Width="360"
+            Margin="0,0,0,55"
+            HorizontalAlignment="Right"
+            Background="#D9141414"
+            DoubleTapped="OnEpisodePanelDoubleTapped"
+            Opacity="0"
+            Tapped="OnEpisodePanelTapped"
+            Translation="40,0,0"
+            Visibility="Collapsed">
+            <Grid.OpacityTransition>
+                <ScalarTransition Duration="0:0:0.2" />
+            </Grid.OpacityTransition>
+            <Grid.TranslationTransition>
+                <Vector3Transition Duration="0:0:0.2" />
+            </Grid.TranslationTransition>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="52" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Grid Padding="16,0,8,0" ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center" Spacing="2">
+                    <TextBlock
+                        x:Name="EpisodePanelTitle"
+                        FontSize="15"
+                        FontWeight="Medium"
+                        Foreground="#FFFFFFFF"
+                        TextTrimming="CharacterEllipsis" />
+                    <TextBlock
+                        x:Name="EpisodePanelCount"
+                        FontSize="12"
+                        Foreground="#99FFFFFF" />
+                </StackPanel>
+                <Button
+                    x:Name="EpisodePanelClose"
+                    Grid.Column="1"
+                    Width="32"
+                    Height="32"
+                    AutomationProperties.Name="关闭选集"
+                    Click="OnEpisodePanelCloseClick"
+                    Style="{StaticResource BiliBareButtonStyle}"
+                    IsTabStop="False"
+                    AllowFocusOnInteraction="False">
+                    <Path
+                        Data="M 7 7 L 17 17 M 17 7 L 7 17"
+                        Stroke="#CCFFFFFF"
+                        StrokeEndLineCap="Round"
+                        StrokeStartLineCap="Round"
+                        StrokeThickness="1.6" />
+                </Button>
+            </Grid>
+            <local:EpisodeCardList
+                x:Name="EpisodePanelCards"
+                Grid.Row="1"
+                Margin="4,0,4,8"
+                IsOverlay="True" />
+        </Grid>
+
         <!--  Control layer: gradient mask (100 high) + control-wrap (55 high)  -->
         <Grid
             x:Name="ControlLayer"
@@ -1115,6 +1183,21 @@
                                 Style="{StaticResource PopupBorderStyle}">
                                 <StackPanel x:Name="QualityList" />
                             </Border>
+                        </Grid>
+
+                        <!--  选集: opens the episode panel; shown for a collection or a video of several parts  -->
+                        <Grid
+                            x:Name="EpisodeHost"
+                            Height="22"
+                            VerticalAlignment="Top"
+                            Visibility="Collapsed">
+                            <Button
+                                x:Name="EpisodeButton"
+                                Width="50"
+                                AutomationProperties.Name="选集"
+                                Click="OnEpisodeButtonClick"
+                                Content="选集"
+                                Style="{StaticResource PlayerCtrlTextButtonStyle}" />
                         </Grid>
 
                         <Grid

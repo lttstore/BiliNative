@@ -51,6 +51,7 @@ public sealed partial class PlayerRightPanel : UserControl
         ThemeBrushes.Track(this, () => RefreshTheme());
         InitializeLikeHold();
         InitializeFollowBubble();
+        InitializeEpisodes();
     }
 
     public PlayerViewModel? ViewModel { get; private set; }
@@ -103,6 +104,7 @@ public sealed partial class PlayerRightPanel : UserControl
         SyncSort();
         SyncCommentCount();
         SyncCommentEnd();
+        SyncEpisodes();
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -116,6 +118,10 @@ public sealed partial class PlayerRightPanel : UserControl
                 break;
             case nameof(PlayerViewModel.PanelTab):
                 SyncTab();
+                break;
+            case nameof(PlayerViewModel.Episodes):
+            case nameof(PlayerViewModel.EpisodeIndex):
+                SyncEpisodes();
                 break;
             case nameof(PlayerViewModel.IsLiked):
             case nameof(PlayerViewModel.IsCoined):
