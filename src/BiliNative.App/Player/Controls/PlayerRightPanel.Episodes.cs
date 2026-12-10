@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Animation;
 
 namespace BiliNative.App.Player.Controls;
 
@@ -17,6 +18,18 @@ public sealed partial class PlayerRightPanel
     private bool _episodesOpen = true;
 
     private static readonly Brush Transparent = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+
+    private static readonly Windows.UI.ViewManagement.UISettings SystemSettings = new();
+
+    /// <summary>Length of the short line of the order icon, as a part of the long ones: 10 of 14.</summary>
+    private const double ShortLine = 10.0 / 14;
+
+    private static readonly TimeSpan LineDuration = TimeSpan.FromMilliseconds(220);
+
+    /// <summary>The bottom line follows the top one by this much, so that the two read as a swap.</summary>
+    private static readonly TimeSpan LineStagger = TimeSpan.FromMilliseconds(40);
+
+    private Storyboard? _episodeOrderLines;
 
     private void InitializeEpisodes() => EpisodeCards.EpisodeInvoked += entry => ViewModel?.OpenEpisode(entry);
 
@@ -66,7 +79,9 @@ public sealed partial class PlayerRightPanel
         var action = reversed ? "正序" : "倒序";
         BiliToolTip.SetText(EpisodeOrderButton, action);
         AutomationProperties.SetName(EpisodeOrderButton, action);
+        // The lines traded under the pointer already draw the new order, which the flip with lines at rest keeps.
         EpisodeOrderFlip.ScaleY = reversed ? -1 : 1;
+        TradeEpisodeOrderLines(traded: false, animate: false);
     }
 
     private void SyncEpisodesOpen()
@@ -102,11 +117,56 @@ public sealed partial class PlayerRightPanel
         vm.EpisodesReversed = !vm.EpisodesReversed;
     }
 
-    private void OnEpisodeOrderPointerEntered(object sender, PointerRoutedEventArgs e) =>
+    private void OnEpisodeOrderPointerEntered(object sender, PointerRoutedEventArgs e)
+    {
         EpisodeOrderButton.Background = ThemeBrushes.Get(this, "GraphBgThickBrush");
+        TradeEpisodeOrderLines(traded: true);
+    }
 
-    private void OnEpisodeOrderPointerExited(object sender, PointerRoutedEventArgs e) =>
+    private void OnEpisodeOrderPointerExited(object sender, PointerRoutedEventArgs e)
+    {
         EpisodeOrderButton.Background = Transparent;
+        TradeEpisodeOrderLines(traded: false);
+    }
+
+    /// <summary>
+    /// Gives the top line of the order icon the length of the bottom one and the other way round, which turns the icon
+    /// into the other order; <paramref name="traded"/> false brings the lengths back.
+    /// </summary>
+    private void TradeEpisodeOrderLines(bool traded, bool animate = true)
+    {
+        // Stopping a storyboard drops the lengths back to their base values: keep the ones on screen to go on from.
+        var (topNow, bottomNow) = (EpisodeOrderTopLine.ScaleX, EpisodeOrderBottomLine.ScaleX);
+        _episodeOrderLines?.Stop();
+        EpisodeOrderTopLine.ScaleX = topNow;
+        EpisodeOrderBottomLine.ScaleX = bottomNow;
+        var top = traded ? ShortLine : 1;
+        var bottom = traded ? 1 : ShortLine;
+        if (!animate || !SystemSettings.AnimationsEnabled)
+        {
+            EpisodeOrderTopLine.ScaleX = top;
+            EpisodeOrderBottomLine.ScaleX = bottom;
+            return;
+        }
+        _episodeOrderLines = new Storyboard();
+        AddLineAnimation(EpisodeOrderTopLine, top, TimeSpan.Zero);
+        AddLineAnimation(EpisodeOrderBottomLine, bottom, LineStagger);
+        _episodeOrderLines.Begin();
+    }
+
+    private void AddLineAnimation(ScaleTransform line, double to, TimeSpan delay)
+    {
+        var animation = new DoubleAnimation
+        {
+            To = to,
+            BeginTime = delay,
+            Duration = LineDuration,
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+        };
+        Storyboard.SetTarget(animation, line);
+        Storyboard.SetTargetProperty(animation, nameof(ScaleTransform.ScaleX));
+        _episodeOrderLines!.Children.Add(animation);
+    }
 
     private void SyncRelatedHeader() =>
         RelatedHeader.Visibility = ViewModel?.Related.Count > 0 ? Visibility.Visible : Visibility.Collapsed;

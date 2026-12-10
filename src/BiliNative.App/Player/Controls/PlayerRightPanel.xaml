@@ -803,7 +803,7 @@
                     <Grid
                         x:Name="EpisodeHeader"
                         Height="40"
-                        Padding="10,0,6,0"
+                        Padding="5,0,6,0"
                         controls:HandCursor.IsEnabled="True"
                         Background="Transparent"
                         ColumnSpacing="8"
@@ -818,12 +818,16 @@
                             VerticalAlignment="Center"
                             Orientation="Horizontal"
                             Spacing="6">
-                            <!--  Reverses the list; the icon turns upside down while it is reversed  -->
+                            <!--
+                                Reverses the list. The icon is three lines, the short one at the bottom, upside down
+                                while the list is reversed; under the pointer the long and short lines trade lengths
+                                to show the order a click gives.
+                            -->
                             <Border
                                 x:Name="EpisodeOrderButton"
                                 Width="24"
                                 Height="24"
-                                Margin="-5,0,-3,0"
+                                Margin="0,0,-3,0"
                                 VerticalAlignment="Center"
                                 controls:HandCursor.IsEnabled="True"
                                 AutomationProperties.Name="倒序"
@@ -833,21 +837,50 @@
                                 PointerExited="OnEpisodeOrderPointerExited"
                                 Tapped="OnEpisodeOrderTapped"
                                 controls:BiliToolTip.Text="倒序">
-                                <Path
+                                <Grid
                                     Width="14"
                                     Height="12"
                                     HorizontalAlignment="Center"
                                     VerticalAlignment="Center"
-                                    Data="M 1 1 H 13 M 1 6 H 13 M 1 11 H 9"
-                                    RenderTransformOrigin="0.5,0.5"
-                                    Stroke="{ThemeResource BrandPinkBrush}"
-                                    StrokeEndLineCap="Round"
-                                    StrokeStartLineCap="Round"
-                                    StrokeThickness="2">
-                                    <Path.RenderTransform>
+                                    RenderTransformOrigin="0.5,0.5">
+                                    <Grid.RenderTransform>
                                         <ScaleTransform x:Name="EpisodeOrderFlip" ScaleY="1" />
-                                    </Path.RenderTransform>
-                                </Path>
+                                    </Grid.RenderTransform>
+                                    <Rectangle
+                                        Width="14"
+                                        Height="2"
+                                        HorizontalAlignment="Left"
+                                        VerticalAlignment="Top"
+                                        Fill="{ThemeResource BrandPinkBrush}"
+                                        RadiusX="1"
+                                        RadiusY="1"
+                                        RenderTransformOrigin="0,0.5">
+                                        <Rectangle.RenderTransform>
+                                            <ScaleTransform x:Name="EpisodeOrderTopLine" />
+                                        </Rectangle.RenderTransform>
+                                    </Rectangle>
+                                    <Rectangle
+                                        Width="14"
+                                        Height="2"
+                                        HorizontalAlignment="Left"
+                                        VerticalAlignment="Center"
+                                        Fill="{ThemeResource BrandPinkBrush}"
+                                        RadiusX="1"
+                                        RadiusY="1" />
+                                    <Rectangle
+                                        Width="14"
+                                        Height="2"
+                                        HorizontalAlignment="Left"
+                                        VerticalAlignment="Bottom"
+                                        Fill="{ThemeResource BrandPinkBrush}"
+                                        RadiusX="1"
+                                        RadiusY="1"
+                                        RenderTransformOrigin="0,0.5">
+                                        <Rectangle.RenderTransform>
+                                            <ScaleTransform x:Name="EpisodeOrderBottomLine" ScaleX="0.714" />
+                                        </Rectangle.RenderTransform>
+                                    </Rectangle>
+                                </Grid>
                             </Border>
                             <TextBlock
                                 x:Name="EpisodeTitleText"
