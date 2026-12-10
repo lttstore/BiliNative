@@ -4,7 +4,10 @@ using Microsoft.UI.Xaml.Input;
 
 namespace BiliNative.App.Player.Controls;
 
-/// <summary>选集 under the toolbar: the episodes of the collection or the parts of the video, folded away on request.</summary>
+/// <summary>
+/// 选集 under the toolbar: the episodes of the collection or the parts of the video, folded down to the one being
+/// played on request; and the 相关推荐 heading that sets the related videos apart from them.
+/// </summary>
 public sealed partial class PlayerRightPanel
 {
     /// <summary>The list is open; folding it away holds for the videos that follow in the window.</summary>
@@ -33,7 +36,11 @@ public sealed partial class PlayerRightPanel
 
     private void SyncEpisodesOpen()
     {
-        EpisodeCards.Visibility = _episodesOpen ? Visibility.Visible : Visibility.Collapsed;
+        // Folded, the box keeps the entry being played in view.
+        if (EpisodeCards.IsFolded == _episodesOpen)
+        {
+            EpisodeCards.IsFolded = !_episodesOpen;
+        }
         EpisodeToggleText.Text = _episodesOpen ? "收起" : "展开";
         EpisodeToggleRotation.Angle = _episodesOpen ? 180 : 0;
     }
@@ -42,11 +49,10 @@ public sealed partial class PlayerRightPanel
     {
         _episodesOpen = !_episodesOpen;
         SyncEpisodesOpen();
-        if (_episodesOpen)
-        {
-            EpisodeCards.ScrollToCurrent();
-        }
     }
+
+    private void SyncRelatedHeader() =>
+        RelatedHeader.Visibility = ViewModel?.Related.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
     private void OnEpisodeHeaderPointerEntered(object sender, PointerRoutedEventArgs e) =>
         EpisodeToggleText.Foreground = ThemeBrushes.Get(this, "BrandPinkBrush");

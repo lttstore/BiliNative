@@ -6,7 +6,11 @@ namespace BiliNative.App.Player;
 /// <param name="Index">0-based position in the list.</param>
 /// <param name="Label">Where the entry stands: 「P3」 for a part, 「第 3 集」 for a video of a collection, with its section.</param>
 /// <param name="Cid">The part to play; for a video of a collection its first part.</param>
-public sealed record EpisodeEntry(int Index, string Title, string Label, string? Cover, int DurationSeconds, string Bvid, long Cid);
+public sealed record EpisodeEntry(int Index, string Title, string Label, string? Cover, int DurationSeconds, string Bvid, long Cid)
+{
+    /// <summary>1-based position, as numbered in the list.</summary>
+    public string Number => (Index + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+}
 
 /// <summary>
 /// What the 选集 lists offer for the opened video: the videos of the collection it belongs to, or else its parts

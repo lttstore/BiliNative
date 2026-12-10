@@ -82,6 +82,7 @@ public sealed partial class PlayerRightPanel : UserControl
         ViewModel = viewModel;
         viewModel.PropertyChanged += OnViewModelPropertyChanged;
         viewModel.Comments.CollectionChanged += OnCommentsChanged;
+        viewModel.Related.CollectionChanged += (_, _) => SyncRelatedHeader();
         _commentActions = new CommentActions(viewModel, this);
         _commentRowHost = new CommentRowHost
         {
@@ -105,6 +106,7 @@ public sealed partial class PlayerRightPanel : UserControl
         SyncCommentCount();
         SyncCommentEnd();
         SyncEpisodes();
+        SyncRelatedHeader();
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)

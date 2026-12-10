@@ -4,19 +4,23 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
+using Path = Microsoft.UI.Xaml.Shapes.Path;
 using Windows.UI;
 
 namespace BiliNative.App.Player.Controls;
 
 /// <summary>
-/// The entries of an <see cref="EpisodeList"/> as cards with their cover, title and position; the entry being
-/// played is marked 播放中 and drawn in pink. Only the cards in view are created, so a long collection costs no more
-/// than a short one.
+/// The entries of an <see cref="EpisodeList"/>, one under another: as cards with their cover, title and position, or
+/// as compact numbered rows. The entry being played is drawn in pink. Only the entries in view are created, so a long
+/// collection costs no more than a short one.
 /// </summary>
 public sealed partial class EpisodeCardList : UserControl
 {
-    /// <summary>Height of a card and the space between two, as laid out by the template.</summary>
-    private const double ItemPitch = 84 + 2;
+    /// <summary>Space between two entries, as laid out by the <see cref="StackLayout"/>.</summary>
+    private const double Spacing = 2;
+
+    private const double CardHeight = 84;
+    private const double RowHeight = 66;
 
     private static readonly Brush Transparent = new SolidColorBrush(Colors.Transparent);
 
@@ -30,6 +34,8 @@ public sealed partial class EpisodeCardList : UserControl
     private EpisodeList? _list;
     private int _current = -1;
     private Grid? _hovered;
+    private bool _compact;
+    private bool _folded;
 
     public EpisodeCardList()
     {
@@ -37,11 +43,42 @@ public sealed partial class EpisodeCardList : UserControl
         ThemeBrushes.Track(this, RestyleAll);
     }
 
-    /// <summary>Raised when a card is clicked.</summary>
+    /// <summary>Raised when an entry is clicked.</summary>
     public event Action<EpisodeEntry>? EpisodeInvoked;
 
     /// <summary>Drawn for the dark translucent panel over the video rather than in the colours of the theme.</summary>
     public bool IsOverlay { get; set; }
+
+    /// <summary>
+    /// Compact numbered rows with a small cover, for a list boxed on a tinted ground, rather than cards; the entry being
+    /// played shows the playing bars in place of its number.
+    /// </summary>
+    public bool IsCompact
+    {
+        get => _compact;
+        set
+        {
+            _compact = value;
+            _hovered = null;
+            Repeater.ItemTemplate = (DataTemplate)Resources[value ? "RowTemplate" : "CardTemplate"];
+        }
+    }
+
+    /// <summary>Folded down to the entry being played alone; the list no longer scrolls by hand.</summary>
+    public bool IsFolded
+    {
+        get => _folded;
+        set
+        {
+            _folded = value;
+            Scroller.Height = value ? EntryHeight : double.NaN;
+            Scroller.VerticalScrollMode = value ? ScrollMode.Disabled : ScrollMode.Enabled;
+            Scroller.VerticalScrollBarVisibility = value ? ScrollBarVisibility.Hidden : ScrollBarVisibility.Auto;
+            ScrollToCurrent();
+        }
+    }
+
+    private double EntryHeight => _compact ? RowHeight : CardHeight;
 
     /// <summary>Shows the entries of <paramref name="list"/>, with the one at <paramref name="current"/> marked as being played.</summary>
     public void Show(EpisodeList? list, int current)
@@ -70,25 +107,29 @@ public sealed partial class EpisodeCardList : UserControl
         Restyle(index);
     }
 
-    /// <summary>Scrolls the list so that the entry being played stands in its upper part.</summary>
+    /// <summary>
+    /// Scrolls the list so that the entry being played stands in its upper part, or alone in view when folded.
+    /// </summary>
     public void ScrollToCurrent()
     {
-        if (_current < 0 || Visibility != Visibility.Visible)
+        if (Visibility != Visibility.Visible || (_current < 0 && !_folded))
         {
             return;
         }
         // A list just set or shown has no extent yet, and an offset beyond the extent would be cut back to it.
         Scroller.UpdateLayout();
-        // Cards out of view do not exist yet, so the offset comes from the fixed pitch of the layout.
-        var top = _current * ItemPitch - Math.Max(0, Scroller.ViewportHeight - ItemPitch) * 0.3;
+        // Entries out of view do not exist yet, so the offset comes from the fixed pitch of the layout.
+        var pitch = EntryHeight + Spacing;
+        var index = Math.Max(0, _current);
+        var top = _folded ? index * pitch : index * pitch - Math.Max(0, Scroller.ViewportHeight - pitch) * 0.3;
         Scroller.ChangeView(null, Math.Max(0, top), null, true);
     }
 
     private void OnElementPrepared(ItemsRepeater sender, ItemsRepeaterElementPreparedEventArgs args)
     {
-        if (args.Element is Grid card)
+        if (args.Element is Grid entry)
         {
-            Paint(card, args.Index, hovered: false);
+            Paint(entry, args.Index, hovered: false);
         }
     }
 
@@ -102,24 +143,24 @@ public sealed partial class EpisodeCardList : UserControl
 
     private void OnItemPointerEntered(object sender, PointerRoutedEventArgs e)
     {
-        var card = (Grid)sender;
+        var entry = (Grid)sender;
         var previous = _hovered;
-        _hovered = card;
-        if (previous is not null && !ReferenceEquals(previous, card))
+        _hovered = entry;
+        if (previous is not null && !ReferenceEquals(previous, entry))
         {
             Paint(previous, Repeater.GetElementIndex(previous), hovered: false);
         }
-        Paint(card, Repeater.GetElementIndex(card), hovered: true);
+        Paint(entry, Repeater.GetElementIndex(entry), hovered: true);
     }
 
     private void OnItemPointerExited(object sender, PointerRoutedEventArgs e)
     {
-        var card = (Grid)sender;
-        if (ReferenceEquals(_hovered, card))
+        var entry = (Grid)sender;
+        if (ReferenceEquals(_hovered, entry))
         {
             _hovered = null;
         }
-        Paint(card, Repeater.GetElementIndex(card), hovered: false);
+        Paint(entry, Repeater.GetElementIndex(entry), hovered: false);
     }
 
     private void OnItemTapped(object sender, TappedRoutedEventArgs e)
@@ -146,18 +187,32 @@ public sealed partial class EpisodeCardList : UserControl
 
     private void Restyle(int index)
     {
-        if (index >= 0 && Repeater.TryGetElement(index) is Grid card)
+        if (index >= 0 && Repeater.TryGetElement(index) is Grid entry)
         {
-            Paint(card, index, ReferenceEquals(card, _hovered));
+            Paint(entry, index, ReferenceEquals(entry, _hovered));
         }
     }
 
-    private void Paint(Grid card, int index, bool hovered)
+    private void Paint(Grid entry, int index, bool hovered)
     {
         if (index < 0)
         {
+            // Let go by the layout: drawn again in full when it comes back into use.
+            entry.Background = Transparent;
             return;
         }
+        if (_compact)
+        {
+            PaintRow(entry, index, hovered);
+        }
+        else
+        {
+            PaintCard(entry, index, hovered);
+        }
+    }
+
+    private void PaintCard(Grid card, int index, bool hovered)
+    {
         var current = index == _current;
         var cover = (Grid)card.Children[0];
         var text = (StackPanel)card.Children[1];
@@ -178,5 +233,23 @@ public sealed partial class EpisodeCardList : UserControl
             title.Foreground = ThemeBrushes.Get(this, current ? "BrandPinkBrush" : "Text1Brush");
             label.Foreground = ThemeBrushes.Get(this, current ? "BrandPinkBrush" : "Text3Brush");
         }
+    }
+
+    private void PaintRow(Grid row, int index, bool hovered)
+    {
+        var current = index == _current;
+        var marker = (Grid)row.Children[0];
+        var number = (TextBlock)marker.Children[0];
+        var bars = (Path)marker.Children[1];
+        var title = (TextBlock)row.Children[2];
+        number.Visibility = current ? Visibility.Collapsed : Visibility.Visible;
+        bars.Visibility = current ? Visibility.Visible : Visibility.Collapsed;
+        number.Foreground = ThemeBrushes.Get(this, "Text3Brush");
+        bars.Stroke = ThemeBrushes.Get(this, "BrandPinkBrush");
+        // The rows lie on the tinted ground of their box, where the hover lifts a row to the page ground.
+        row.Background = current ? ThemeBrushes.Get(this, "BrandPinkThinBrush")
+            : hovered ? ThemeBrushes.Get(this, "Bg1Brush")
+            : Transparent;
+        title.Foreground = ThemeBrushes.Get(this, current ? "BrandPinkBrush" : "Text1Brush");
     }
 }

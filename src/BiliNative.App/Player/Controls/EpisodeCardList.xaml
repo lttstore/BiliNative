@@ -6,7 +6,165 @@
     xmlns:controls="using:BiliNative.App.Controls"
     xmlns:player="using:BiliNative.App.Player">
 
-    <!--  Episode cards (cover 128x72 + title and position), one under another; the colours are set in code  -->
+    <UserControl.Resources>
+        <!--  Card: cover 128x72 + title and position, the entry being played marked 播放中 on its cover  -->
+        <DataTemplate x:Key="CardTemplate" x:DataType="player:EpisodeEntry">
+            <Grid
+                Height="84"
+                Padding="12,6"
+                controls:HandCursor.IsEnabled="True"
+                Background="Transparent"
+                ColumnSpacing="10"
+                CornerRadius="6"
+                PointerCanceled="OnItemPointerExited"
+                PointerCaptureLost="OnItemPointerExited"
+                PointerEntered="OnItemPointerEntered"
+                PointerExited="OnItemPointerExited"
+                Tag="{x:Bind}"
+                Tapped="OnItemTapped">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="128" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid
+                    Width="128"
+                    Height="72"
+                    Background="#FF46494D"
+                    CornerRadius="6">
+                    <Image Source="{x:Bind player:PlayerImages.Cover(Cover, 128)}" Stretch="UniformToFill" />
+                    <Border
+                        Margin="4"
+                        Padding="4,0"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Bottom"
+                        Background="#80000000"
+                        CornerRadius="2">
+                        <TextBlock
+                            FontSize="12"
+                            Foreground="#FFFFFFFF"
+                            Text="{x:Bind player:PlayerFormat.Duration(DurationSeconds)}" />
+                    </Border>
+                    <!--  播放中: on the entry being played  -->
+                    <Border
+                        Margin="4"
+                        Padding="4,1"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Top"
+                        Background="#FFFF6699"
+                        CornerRadius="2"
+                        Visibility="Collapsed">
+                        <StackPanel Orientation="Horizontal" Spacing="3">
+                            <Path
+                                Width="9"
+                                Height="9"
+                                VerticalAlignment="Center"
+                                Data="M 0.75 9 V 4 M 4.5 9 V 0.5 M 8.25 9 V 2.5"
+                                Stroke="#FFFFFFFF"
+                                StrokeEndLineCap="Round"
+                                StrokeStartLineCap="Round"
+                                StrokeThickness="1.5" />
+                            <TextBlock
+                                FontSize="11"
+                                Foreground="#FFFFFFFF"
+                                Text="播放中" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+                <StackPanel
+                    Grid.Column="1"
+                    VerticalAlignment="Center"
+                    Spacing="4">
+                    <TextBlock
+                        FontSize="13"
+                        FontWeight="Medium"
+                        LineHeight="18"
+                        LineStackingStrategy="BlockLineHeight"
+                        MaxLines="2"
+                        Text="{x:Bind Title}"
+                        TextTrimming="CharacterEllipsis"
+                        TextWrapping="Wrap" />
+                    <TextBlock
+                        FontSize="12"
+                        Text="{x:Bind Label}"
+                        TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Grid>
+        </DataTemplate>
+
+        <!--
+            Row: number + cover 96x54 + title, for the list boxed under the toolbar; the entry being played shows
+            the playing bars in place of its number.
+        -->
+        <DataTemplate x:Key="RowTemplate" x:DataType="player:EpisodeEntry">
+            <Grid
+                Height="66"
+                Padding="4,6,10,6"
+                controls:HandCursor.IsEnabled="True"
+                Background="Transparent"
+                ColumnSpacing="10"
+                CornerRadius="6"
+                PointerCanceled="OnItemPointerExited"
+                PointerCaptureLost="OnItemPointerExited"
+                PointerEntered="OnItemPointerEntered"
+                PointerExited="OnItemPointerExited"
+                Tag="{x:Bind}"
+                Tapped="OnItemTapped">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="24" />
+                    <ColumnDefinition Width="96" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid>
+                    <TextBlock
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        FontSize="13"
+                        Text="{x:Bind Number}" />
+                    <Path
+                        Width="12"
+                        Height="12"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center"
+                        Data="M 1 12 V 6 M 6 12 V 1 M 11 12 V 4"
+                        StrokeEndLineCap="Round"
+                        StrokeStartLineCap="Round"
+                        StrokeThickness="2"
+                        Visibility="Collapsed" />
+                </Grid>
+                <Grid
+                    Grid.Column="1"
+                    Width="96"
+                    Height="54"
+                    Background="#FF46494D"
+                    CornerRadius="4">
+                    <Image Source="{x:Bind player:PlayerImages.Cover(Cover, 96)}" Stretch="UniformToFill" />
+                    <Border
+                        Margin="3"
+                        Padding="3,0"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Bottom"
+                        Background="#80000000"
+                        CornerRadius="2">
+                        <TextBlock
+                            FontSize="11"
+                            Foreground="#FFFFFFFF"
+                            Text="{x:Bind player:PlayerFormat.Duration(DurationSeconds)}" />
+                    </Border>
+                </Grid>
+                <TextBlock
+                    Grid.Column="2"
+                    VerticalAlignment="Center"
+                    FontSize="13"
+                    LineHeight="18"
+                    LineStackingStrategy="BlockLineHeight"
+                    MaxLines="2"
+                    Text="{x:Bind Title}"
+                    TextTrimming="CharacterEllipsis"
+                    TextWrapping="Wrap" />
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+
     <ScrollViewer
         x:Name="Scroller"
         HorizontalScrollBarVisibility="Disabled"
@@ -15,92 +173,11 @@
         <ItemsRepeater
             x:Name="Repeater"
             ElementClearing="OnElementClearing"
-            ElementPrepared="OnElementPrepared">
+            ElementPrepared="OnElementPrepared"
+            ItemTemplate="{StaticResource CardTemplate}">
             <ItemsRepeater.Layout>
                 <StackLayout Spacing="2" />
             </ItemsRepeater.Layout>
-            <ItemsRepeater.ItemTemplate>
-                <DataTemplate x:DataType="player:EpisodeEntry">
-                    <Grid
-                        Height="84"
-                        Padding="12,6"
-                        controls:HandCursor.IsEnabled="True"
-                        Background="Transparent"
-                        ColumnSpacing="10"
-                        CornerRadius="6"
-                        PointerEntered="OnItemPointerEntered"
-                        PointerExited="OnItemPointerExited"
-                        Tag="{x:Bind}"
-                        Tapped="OnItemTapped">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="128" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Grid
-                            Width="128"
-                            Height="72"
-                            Background="#FF46494D"
-                            CornerRadius="6">
-                            <Image Source="{x:Bind player:PlayerImages.Cover(Cover, 128)}" Stretch="UniformToFill" />
-                            <Border
-                                Margin="4"
-                                Padding="4,0"
-                                HorizontalAlignment="Right"
-                                VerticalAlignment="Bottom"
-                                Background="#80000000"
-                                CornerRadius="2">
-                                <TextBlock
-                                    FontSize="12"
-                                    Foreground="#FFFFFFFF"
-                                    Text="{x:Bind player:PlayerFormat.Duration(DurationSeconds)}" />
-                            </Border>
-                            <!--  播放中: on the entry being played  -->
-                            <Border
-                                Margin="4"
-                                Padding="4,1"
-                                HorizontalAlignment="Left"
-                                VerticalAlignment="Top"
-                                Background="#FFFF6699"
-                                CornerRadius="2"
-                                Visibility="Collapsed">
-                                <StackPanel Orientation="Horizontal" Spacing="3">
-                                    <Path
-                                        Width="9"
-                                        Height="9"
-                                        VerticalAlignment="Center"
-                                        Data="M 0.75 9 V 4 M 4.5 9 V 0.5 M 8.25 9 V 2.5"
-                                        Stroke="#FFFFFFFF"
-                                        StrokeEndLineCap="Round"
-                                        StrokeStartLineCap="Round"
-                                        StrokeThickness="1.5" />
-                                    <TextBlock
-                                        FontSize="11"
-                                        Foreground="#FFFFFFFF"
-                                        Text="播放中" />
-                                </StackPanel>
-                            </Border>
-                        </Grid>
-                        <StackPanel
-                            Grid.Column="1"
-                            VerticalAlignment="Center"
-                            Spacing="4">
-                            <TextBlock
-                                FontSize="13"
-                                FontWeight="Medium"
-                                LineHeight="18"
-                                LineStackingStrategy="BlockLineHeight"
-                                MaxLines="2"
-                                Text="{x:Bind Title}"
-                                TextTrimming="CharacterEllipsis"
-                                TextWrapping="Wrap" />
-                            <TextBlock
-                                FontSize="12"
-                                Text="{x:Bind Label}"
-                                TextTrimming="CharacterEllipsis" />
-                        </StackPanel>
-                    </Grid>
-                </DataTemplate>
-            </ItemsRepeater.ItemTemplate>
         </ItemsRepeater>
     </ScrollViewer>
 </UserControl>

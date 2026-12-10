@@ -789,19 +789,21 @@
                 </Grid>
 
                 <!--
-                    选集: the videos of the collection or the parts of the video, as cards with their covers. The
-                    header folds the list away and opens it again; the list scrolls on its own past 5 cards.
+                    选集: the videos of the collection or the parts of the video, as numbered rows boxed on a tinted
+                    ground so that they stand apart from the related videos below. The header folds the list down to
+                    the entry being played and opens it again; the open list scrolls on its own past 5 rows.
                 -->
                 <StackPanel
                     x:Name="EpisodeSection"
-                    Padding="0,0,0,8"
-                    BorderBrush="{ThemeResource LineLightBrush}"
-                    BorderThickness="0,0,0,1"
+                    Margin="12,4,12,4"
+                    Padding="4,0,4,4"
+                    Background="{ThemeResource GraphBgThinBrush}"
+                    CornerRadius="8"
                     Visibility="Collapsed">
                     <Grid
                         x:Name="EpisodeHeader"
-                        Height="44"
-                        Padding="20,0"
+                        Height="40"
+                        Padding="10,0,6,0"
                         controls:HandCursor.IsEnabled="True"
                         Background="Transparent"
                         ColumnSpacing="8"
@@ -816,11 +818,20 @@
                             VerticalAlignment="Center"
                             Orientation="Horizontal"
                             Spacing="6">
+                            <Path
+                                Width="14"
+                                Height="12"
+                                VerticalAlignment="Center"
+                                Data="M 1 1 H 13 M 1 6 H 13 M 1 11 H 9"
+                                Stroke="{ThemeResource BrandPinkBrush}"
+                                StrokeEndLineCap="Round"
+                                StrokeStartLineCap="Round"
+                                StrokeThickness="2" />
                             <TextBlock
                                 x:Name="EpisodeTitleText"
-                                MaxWidth="240"
+                                MaxWidth="220"
                                 FontSize="14"
-                                FontWeight="Medium"
+                                FontWeight="SemiBold"
                                 Foreground="{ThemeResource Text1Brush}"
                                 TextTrimming="CharacterEllipsis" />
                             <TextBlock
@@ -858,14 +869,21 @@
                     </Grid>
                     <local:EpisodeCardList
                         x:Name="EpisodeCards"
-                        MaxHeight="430"
-                        Margin="8,0" />
+                        MaxHeight="338"
+                        IsCompact="True" />
                 </StackPanel>
 
-                <!--  Related list: 372x99 cards, no header row  -->
+                <!--  Related list: 相关推荐, then 372x99 cards  -->
+                <TextBlock
+                    x:Name="RelatedHeader"
+                    Margin="20,16,20,4"
+                    FontSize="15"
+                    FontWeight="SemiBold"
+                    Foreground="{ThemeResource Text1Brush}"
+                    Text="相关推荐"
+                    Visibility="Collapsed" />
                 <ItemsRepeater
                     x:Name="RelatedRepeater"
-                    Margin="0,11,0,0"
                     ItemsSource="{x:Bind ViewModel.Related, Mode=OneWay}">
                     <ItemsRepeater.ItemTemplate>
                         <DataTemplate x:DataType="services:RelatedVideo">
