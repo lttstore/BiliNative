@@ -818,18 +818,41 @@
                             VerticalAlignment="Center"
                             Orientation="Horizontal"
                             Spacing="6">
-                            <Path
-                                Width="14"
-                                Height="12"
+                            <!--  Reverses the list; the icon turns upside down while it is reversed  -->
+                            <Border
+                                x:Name="EpisodeOrderButton"
+                                Width="24"
+                                Height="24"
+                                Margin="-5,0,-3,0"
                                 VerticalAlignment="Center"
-                                Data="M 1 1 H 13 M 1 6 H 13 M 1 11 H 9"
-                                Stroke="{ThemeResource BrandPinkBrush}"
-                                StrokeEndLineCap="Round"
-                                StrokeStartLineCap="Round"
-                                StrokeThickness="2" />
+                                controls:HandCursor.IsEnabled="True"
+                                AutomationProperties.Name="倒序"
+                                Background="Transparent"
+                                CornerRadius="4"
+                                PointerEntered="OnEpisodeOrderPointerEntered"
+                                PointerExited="OnEpisodeOrderPointerExited"
+                                Tapped="OnEpisodeOrderTapped"
+                                controls:BiliToolTip.Text="倒序">
+                                <Path
+                                    Width="14"
+                                    Height="12"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    Data="M 1 1 H 13 M 1 6 H 13 M 1 11 H 9"
+                                    RenderTransformOrigin="0.5,0.5"
+                                    Stroke="{ThemeResource BrandPinkBrush}"
+                                    StrokeEndLineCap="Round"
+                                    StrokeStartLineCap="Round"
+                                    StrokeThickness="2">
+                                    <Path.RenderTransform>
+                                        <ScaleTransform x:Name="EpisodeOrderFlip" ScaleY="1" />
+                                    </Path.RenderTransform>
+                                </Path>
+                            </Border>
                             <TextBlock
                                 x:Name="EpisodeTitleText"
                                 MaxWidth="220"
+                                VerticalAlignment="Center"
                                 FontSize="14"
                                 FontWeight="SemiBold"
                                 Foreground="{ThemeResource Text1Brush}"

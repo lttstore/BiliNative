@@ -90,6 +90,15 @@ public sealed partial class PlayerViewModel : ObservableObject
     [ObservableProperty]
     public partial int EpisodeIndex { get; private set; } = -1;
 
+    /// <summary>
+    /// The 选集 lists show <see cref="Episodes"/> last to first. Only the lists change: the numbers, the next entry
+    /// to play and 上一集/下一集 keep the order of the collection. Back to first to last with another list.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool EpisodesReversed { get; set; }
+
+    partial void OnEpisodesChanged(EpisodeList? value) => EpisodesReversed = false;
+
     partial void OnDetailChanged(VideoDetail? value)
     {
         if (value is not null)

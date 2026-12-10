@@ -1,5 +1,6 @@
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 
@@ -18,6 +19,9 @@ public sealed partial class PlayerControlsOverlay
 
     /// <summary>Length of the slide and fade, after which a closed panel leaves the layout.</summary>
     private static readonly TimeSpan EpisodePanelFade = TimeSpan.FromMilliseconds(200);
+
+    private static readonly Brush EpisodeOrderHover =
+        new SolidColorBrush(Windows.UI.Color.FromArgb(0x1A, 0xFF, 0xFF, 0xFF));
 
     private DispatcherQueueTimer? _episodePanelCollapse;
     private bool _episodePanelOpen;
@@ -53,12 +57,49 @@ public sealed partial class PlayerControlsOverlay
         EpisodePanelCount.Text = vm.EpisodeIndex >= 0
             ? $"正在播放第 {vm.EpisodeIndex + 1} 个，共 {list.Entries.Count} 个"
             : $"共 {list.Entries.Count} 个";
-        EpisodePanelCards.Show(list, vm.EpisodeIndex);
+        EpisodePanelCards.Show(list, vm.EpisodeIndex, vm.EpisodesReversed);
+        SyncEpisodeOrderButton();
         if (_episodePanelOpen)
         {
             EpisodePanelCards.ScrollToCurrent();
         }
     }
+
+    /// <summary>The order of the list changed: it shows its first entry, the last of the collection when reversed.</summary>
+    private void SyncEpisodeOrder()
+    {
+        var vm = ViewModel!;
+        if (vm.Episodes is null)
+        {
+            return;
+        }
+        EpisodePanelCards.Show(vm.Episodes, vm.EpisodeIndex, vm.EpisodesReversed);
+        SyncEpisodeOrderButton();
+        EpisodePanelCards.ScrollToStart();
+    }
+
+    private void SyncEpisodeOrderButton()
+    {
+        var reversed = ViewModel!.EpisodesReversed;
+        var action = reversed ? "正序" : "倒序";
+        EpisodeOrderText.Text = action;
+        AutomationProperties.SetName(EpisodeOrderButton, action);
+        EpisodeOrderFlip.ScaleY = reversed ? -1 : 1;
+    }
+
+    private void OnEpisodeOrderClick(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel is { Episodes: not null } vm)
+        {
+            vm.EpisodesReversed = !vm.EpisodesReversed;
+        }
+    }
+
+    private void OnEpisodeOrderPointerEntered(object sender, PointerRoutedEventArgs e) =>
+        EpisodeOrderButton.Background = EpisodeOrderHover;
+
+    private void OnEpisodeOrderPointerExited(object sender, PointerRoutedEventArgs e) =>
+        EpisodeOrderButton.ClearValue(BackgroundProperty);
 
     private void OnEpisodeButtonClick(object sender, RoutedEventArgs e)
     {

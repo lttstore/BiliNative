@@ -467,9 +467,10 @@
                 <RowDefinition Height="52" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
-            <Grid Padding="16,0,8,0" ColumnSpacing="8">
+            <Grid Padding="16,0,8,0" ColumnSpacing="4">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel VerticalAlignment="Center" Spacing="2">
@@ -484,9 +485,46 @@
                         FontSize="12"
                         Foreground="#99FFFFFF" />
                 </StackPanel>
+                <!--  Reverses the list, which then shows from its first entry: the quick way to either end  -->
+                <Button
+                    x:Name="EpisodeOrderButton"
+                    Grid.Column="1"
+                    Height="32"
+                    Padding="8,0"
+                    AutomationProperties.Name="倒序"
+                    Click="OnEpisodeOrderClick"
+                    CornerRadius="4"
+                    PointerEntered="OnEpisodeOrderPointerEntered"
+                    PointerExited="OnEpisodeOrderPointerExited"
+                    Style="{StaticResource BiliBareButtonStyle}"
+                    IsTabStop="False"
+                    AllowFocusOnInteraction="False">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Path
+                            Width="14"
+                            Height="12"
+                            VerticalAlignment="Center"
+                            Data="M 1 1 H 13 M 1 6 H 13 M 1 11 H 9"
+                            RenderTransformOrigin="0.5,0.5"
+                            Stroke="#CCFFFFFF"
+                            StrokeEndLineCap="Round"
+                            StrokeStartLineCap="Round"
+                            StrokeThickness="1.6">
+                            <Path.RenderTransform>
+                                <ScaleTransform x:Name="EpisodeOrderFlip" ScaleY="1" />
+                            </Path.RenderTransform>
+                        </Path>
+                        <TextBlock
+                            x:Name="EpisodeOrderText"
+                            VerticalAlignment="Center"
+                            FontSize="13"
+                            Foreground="#CCFFFFFF"
+                            Text="倒序" />
+                    </StackPanel>
+                </Button>
                 <Button
                     x:Name="EpisodePanelClose"
-                    Grid.Column="1"
+                    Grid.Column="2"
                     Width="32"
                     Height="32"
                     AutomationProperties.Name="关闭选集"

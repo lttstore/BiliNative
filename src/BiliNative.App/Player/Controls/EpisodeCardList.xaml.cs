@@ -36,6 +36,7 @@ public sealed partial class EpisodeCardList : UserControl
     private Grid? _hovered;
     private bool _compact;
     private bool _folded;
+    private bool _reversed;
 
     public EpisodeCardList()
     {
@@ -80,21 +81,25 @@ public sealed partial class EpisodeCardList : UserControl
 
     private double EntryHeight => _compact ? RowHeight : CardHeight;
 
-    /// <summary>Shows the entries of <paramref name="list"/>, with the one at <paramref name="current"/> marked as being played.</summary>
-    public void Show(EpisodeList? list, int current)
+    /// <summary>
+    /// Shows the entries of <paramref name="list"/>, last to first when <paramref name="reversed"/>, with the entry at
+    /// <paramref name="current"/> (its index in the list) marked as being played.
+    /// </summary>
+    public void Show(EpisodeList? list, int current, bool reversed = false)
     {
         _current = current;
-        if (!ReferenceEquals(_list, list))
+        if (!ReferenceEquals(_list, list) || reversed != _reversed)
         {
             _list = list;
+            _reversed = reversed;
             _hovered = null;
-            Repeater.ItemsSource = list?.Entries;
+            Repeater.ItemsSource = list is null ? null : reversed ? list.Entries.Reverse().ToArray() : list.Entries;
             Scroller.ChangeView(null, 0, null, true);
         }
         RestyleAll();
     }
 
-    /// <summary>Marks the entry at <paramref name="index"/> as the one being played.</summary>
+    /// <summary>Marks the entry at <paramref name="index"/> (its index in the list) as the one being played.</summary>
     public void SetCurrent(int index)
     {
         if (index == _current)
@@ -103,8 +108,8 @@ public sealed partial class EpisodeCardList : UserControl
         }
         var previous = _current;
         _current = index;
-        Restyle(previous);
-        Restyle(index);
+        Restyle(PositionOf(previous));
+        Restyle(PositionOf(index));
     }
 
     /// <summary>
@@ -120,10 +125,17 @@ public sealed partial class EpisodeCardList : UserControl
         Scroller.UpdateLayout();
         // Entries out of view do not exist yet, so the offset comes from the fixed pitch of the layout.
         var pitch = EntryHeight + Spacing;
-        var index = Math.Max(0, _current);
-        var top = _folded ? index * pitch : index * pitch - Math.Max(0, Scroller.ViewportHeight - pitch) * 0.3;
+        var position = Math.Max(0, PositionOf(_current));
+        var top = _folded ? position * pitch : position * pitch - Math.Max(0, Scroller.ViewportHeight - pitch) * 0.3;
         Scroller.ChangeView(null, Math.Max(0, top), null, true);
     }
+
+    /// <summary>Scrolls the list back to its first entry, the last of the list when reversed.</summary>
+    public void ScrollToStart() => Scroller.ChangeView(null, 0, null, true);
+
+    /// <summary>Where the entry at <paramref name="index"/> of the list stands in view; -1 for none.</summary>
+    private int PositionOf(int index) =>
+        index < 0 || _list is null ? -1 : _reversed ? _list.Entries.Count - 1 - index : index;
 
     private void OnElementPrepared(ItemsRepeater sender, ItemsRepeaterElementPreparedEventArgs args)
     {
@@ -185,17 +197,18 @@ public sealed partial class EpisodeCardList : UserControl
         }
     }
 
-    private void Restyle(int index)
+    private void Restyle(int position)
     {
-        if (index >= 0 && Repeater.TryGetElement(index) is Grid entry)
+        if (position >= 0 && Repeater.TryGetElement(position) is Grid entry)
         {
-            Paint(entry, index, ReferenceEquals(entry, _hovered));
+            Paint(entry, position, ReferenceEquals(entry, _hovered));
         }
     }
 
-    private void Paint(Grid entry, int index, bool hovered)
+    /// <summary>Draws the element at <paramref name="position"/> in view.</summary>
+    private void Paint(Grid entry, int position, bool hovered)
     {
-        if (index < 0)
+        if (position < 0)
         {
             // Let go by the layout: drawn again in full when it comes back into use.
             entry.Background = Transparent;
@@ -203,17 +216,17 @@ public sealed partial class EpisodeCardList : UserControl
         }
         if (_compact)
         {
-            PaintRow(entry, index, hovered);
+            PaintRow(entry, position, hovered);
         }
         else
         {
-            PaintCard(entry, index, hovered);
+            PaintCard(entry, position, hovered);
         }
     }
 
-    private void PaintCard(Grid card, int index, bool hovered)
+    private void PaintCard(Grid card, int position, bool hovered)
     {
-        var current = index == _current;
+        var current = position == PositionOf(_current);
         var cover = (Grid)card.Children[0];
         var text = (StackPanel)card.Children[1];
         var title = (TextBlock)text.Children[0];
@@ -235,9 +248,9 @@ public sealed partial class EpisodeCardList : UserControl
         }
     }
 
-    private void PaintRow(Grid row, int index, bool hovered)
+    private void PaintRow(Grid row, int position, bool hovered)
     {
-        var current = index == _current;
+        var current = position == PositionOf(_current);
         var marker = (Grid)row.Children[0];
         var number = (TextBlock)marker.Children[0];
         var bars = (Path)marker.Children[1];

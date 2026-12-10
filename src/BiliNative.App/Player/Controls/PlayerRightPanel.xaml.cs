@@ -125,6 +125,9 @@ public sealed partial class PlayerRightPanel : UserControl
             case nameof(PlayerViewModel.EpisodeIndex):
                 SyncEpisodes();
                 break;
+            case nameof(PlayerViewModel.EpisodesReversed):
+                SyncEpisodeOrder();
+                break;
             case nameof(PlayerViewModel.IsLiked):
             case nameof(PlayerViewModel.IsCoined):
             case nameof(PlayerViewModel.IsFavorited):

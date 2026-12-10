@@ -271,6 +271,9 @@ public sealed partial class PlayerControlsOverlay : UserControl
             case nameof(PlayerViewModel.EpisodeIndex):
                 SyncEpisodes();
                 break;
+            case nameof(PlayerViewModel.EpisodesReversed):
+                SyncEpisodeOrder();
+                break;
             case nameof(PlayerViewModel.Volume):
             case nameof(PlayerViewModel.IsMuted):
                 SyncVolume();
