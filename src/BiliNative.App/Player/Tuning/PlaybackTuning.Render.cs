@@ -5,6 +5,13 @@ namespace BiliNative.App.Player.Tuning;
 internal static partial class PlaybackTuning
 {
     /// <summary>
+    /// Where the renderer keeps the shaders it has compiled. Without a folder it compiles all of them again for every
+    /// player and every change of renderer, which holds the first picture for some tenths of a second.
+    /// </summary>
+    private static readonly string ShaderCache = Directory.CreateDirectory(Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BiliNative", "cache", "shaders")).FullName;
+
+    /// <summary>
     /// Option values per tier. The power saving tier follows mpv's <c>fast</c> profile and the high tier its
     /// <c>high-quality</c> profile; the balanced tier spells out mpv's defaults so that switching back restores them.
     /// </summary>
@@ -63,6 +70,7 @@ internal static partial class PlaybackTuning
         }
 
         Add("dither-depth", "auto");
+        Add("gpu-shader-cache-dir", ShaderCache);
         Add("deband", settings.Deband && !saving ? "yes" : "no");
         Add("target-colorspace-hint", settings.HdrMode == PlaybackSettings.HdrToSdr ? "no" : "auto");
     }
