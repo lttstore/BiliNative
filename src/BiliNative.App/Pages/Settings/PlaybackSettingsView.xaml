@@ -84,15 +84,18 @@
         <TextBlock Style="{StaticResource SectionTitleStyle}" Text="画质" />
         <Border Style="{StaticResource CardStyle}">
             <StackPanel>
-                <CheckBox
-                    x:Name="DebandToggle"
-                    Click="OnDebandToggleClick"
-                    Content="去色带"
-                    Style="{StaticResource BiliCheckBoxStyle}" />
+                <StackPanel Margin="0" Style="{StaticResource FieldRowStyle}">
+                    <TextBlock Style="{StaticResource FieldLabelStyle}" Text="去色带" />
+                    <StackPanel x:Name="DebandOptions" Orientation="Horizontal" Spacing="24">
+                        <RadioButton Content="关闭" GroupName="PlaybackDeband" Style="{StaticResource SettingsRadioStyle}" Tag="off" />
+                        <RadioButton Content="标准" GroupName="PlaybackDeband" Style="{StaticResource SettingsRadioStyle}" Tag="standard" />
+                        <RadioButton Content="增强" GroupName="PlaybackDeband" Style="{StaticResource SettingsRadioStyle}" Tag="strong" />
+                    </StackPanel>
+                </StackPanel>
                 <TextBlock
-                    Margin="24,6,0,0"
+                    Margin="100,10,0,0"
                     Style="{StaticResource NoteStyle}"
-                    Text="减少暗场、天空等渐变里一圈圈的色带，B 站视频压缩较重时效果明显。" />
+                    Text="抹平暗场、天空等渐变里一圈圈、一块块的色带。标准：处理大部分色带，基本不影响细节。增强：连压缩很重的暗场里更粗的色带一起处理，暗处极淡的纹理会略有损失。" />
 
                 <CheckBox
                     x:Name="SuperResolutionToggle"

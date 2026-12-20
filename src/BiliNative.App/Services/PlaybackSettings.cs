@@ -12,6 +12,10 @@ internal sealed class PlaybackSettings
     public const string HdrAuto = "auto";
     public const string HdrToSdr = "sdr";
 
+    public const string DebandOff = "off";
+    public const string DebandStandard = "standard";
+    public const string DebandStrong = "strong";
+
     public const string SuperResolutionOff = "off";
     public const string SuperResolutionRtx = "rtx";
 
@@ -52,8 +56,14 @@ internal sealed class PlaybackSettings
     /// </summary>
     public bool? PowerSaveOnBattery { get; set; }
 
-    /// <summary>去色带: smooths the banding that low bit rates leave in gradients and dark scenes.</summary>
-    public bool Deband { get; set; } = true;
+    /// <summary>
+    /// 去色带: how far the banding that low bit rates leave in gradients and dark scenes is smoothed out. 增强 also
+    /// takes the coarser steps of heavily compressed dark scenes, and with them the faintest of the real texture there.
+    /// </summary>
+    public string DebandLevel { get; set; } = DebandStandard;
+
+    /// <summary>Earlier switch for <see cref="DebandLevel"/>, read once to carry an older settings file over.</summary>
+    public bool? Deband { get; set; }
 
     /// <summary>HDR 显示方式: HDR output when the display is in HDR mode, or always mapped to SDR.</summary>
     public string HdrMode { get; set; } = HdrAuto;
@@ -126,6 +136,12 @@ internal sealed class PlaybackSettings
             RenderQuality = null;
         }
         PowerSaveOnBattery = null;
+        if (Deband is { } deband)
+        {
+            DebandLevel = deband ? DebandStandard : DebandOff;
+            Deband = null;
+        }
+        DebandLevel = DebandLevel is DebandOff or DebandStandard or DebandStrong ? DebandLevel : DebandStandard;
         PerformanceMode = IsMode(PerformanceMode) ? PerformanceMode : ModeBalanced;
         BatteryPerformanceMode = IsMode(BatteryPerformanceMode) ? BatteryPerformanceMode : ModePowerSaving;
         HdrMode = HdrMode is HdrAuto or HdrToSdr ? HdrMode : HdrAuto;

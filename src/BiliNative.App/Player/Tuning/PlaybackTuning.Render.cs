@@ -71,7 +71,17 @@ internal static partial class PlaybackTuning
 
         Add("dither-depth", "auto");
         Add("gpu-shader-cache-dir", ShaderCache);
-        Add("deband", settings.Deband && !saving ? "yes" : "no");
+
+        // A step is smoothed out when it is lower than the threshold: mpv's own 48 is three quarters of one 8-bit
+        // value, which leaves the steps of two to five values in heavily compressed dark scenes as they are. Further
+        // passes cost as much again each and take next to nothing more, so there is one.
+        var deband = saving ? PlaybackSettings.DebandOff : settings.DebandLevel;
+        var strong = deband == PlaybackSettings.DebandStrong;
+        Add("deband", deband == PlaybackSettings.DebandOff ? "no" : "yes");
+        Add("deband-iterations", "1");
+        Add("deband-threshold", strong ? "200" : "100");
+        Add("deband-range", strong ? "32" : "20");
+        Add("deband-grain", strong ? "48" : "32");
         Add("target-colorspace-hint", settings.HdrMode == PlaybackSettings.HdrToSdr ? "no" : "auto");
     }
 }

@@ -19,6 +19,7 @@ public sealed partial class PlaybackSettingsView : UserControl
         {
             (PerformanceOptions, v => _settings.PerformanceMode = v),
             (BatteryPerformanceOptions, v => _settings.BatteryPerformanceMode = v),
+            (DebandOptions, v => _settings.DebandLevel = v),
             (HdrOptions, v => _settings.HdrMode = v),
             (DecoderOptions, v => _settings.Decoder = v),
             (CacheOptions, v => _settings.CacheSize = v),
@@ -48,12 +49,6 @@ public sealed partial class PlaybackSettingsView : UserControl
     }
 
     private void OnTuningChanged() => Sync();
-
-    private void OnDebandToggleClick(object sender, RoutedEventArgs e)
-    {
-        _settings.Deband = DebandToggle.IsChecked == true;
-        SaveAndSync();
-    }
 
     private void OnSuperResolutionToggleClick(object sender, RoutedEventArgs e)
     {
@@ -97,7 +92,7 @@ public sealed partial class PlaybackSettingsView : UserControl
             Check(HdrOptions, _settings.HdrMode);
             Check(DecoderOptions, _settings.Decoder);
             Check(CacheOptions, _settings.CacheSize);
-            DebandToggle.IsChecked = _settings.Deband;
+            Check(DebandOptions, _settings.DebandLevel);
             var supported = PlaybackTuning.SupportsSuperResolution;
             var usable = supported && PlaybackTuning.IsDriverSuperResolutionOn;
             SuperResolutionToggle.IsEnabled = usable;
