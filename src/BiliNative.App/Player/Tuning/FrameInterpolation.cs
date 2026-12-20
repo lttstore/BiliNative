@@ -24,8 +24,9 @@ internal enum FrameInterpolationFailure
 /// renderer holds the picture for a few seconds while the adapter wakes, going back for under one.
 /// </para>
 /// <para>
-/// Playback that falls behind with the filter is reported through <see cref="Failed"/>, once until the choice
-/// changes: the window steps the choice down.
+/// The engine works at the best of its <see cref="Levels"/> that the video leaves it time for. Playback that
+/// falls behind with the filter goes down a level, and from the lowest is reported through <see cref="Failed"/>,
+/// once until the choice changes: the window steps the choice down.
 /// </para>
 /// </summary>
 internal sealed class FrameInterpolation : IDisposable
@@ -37,6 +38,20 @@ internal sealed class FrameInterpolation : IDisposable
 
     /// <summary>Pictures whose shorter side is beyond this (4K) are not interpolated.</summary>
     private const int MaximumShortSide = 1440 + 8;
+
+    /// <summary>
+    /// How carefully the engine looks for motion, best first, each with the most pixels a second of video it keeps
+    /// up with on the slowest adapter that has the engine (measured on an RTX 3050 Laptop, at a bit over half of the
+    /// engine's time): up to 1080p at 30 fps, up to 1080p at 60 fps, anything. The level decides how well what
+    /// stands still in a moving picture is left alone, burnt-in subtitles above all: against the lowest, the
+    /// highest halves to quarters how far they are pulled about. A finer grid than 4×4 costs more and gains nothing.
+    /// </summary>
+    private static readonly (string Name, double PixelRate)[] Levels =
+    [
+        ("slow", 65e6),
+        ("medium", 135e6),
+        ("fast", double.PositiveInfinity),
+    ];
 
     /// <summary>Playback is behind when it advances less than this share of the time that passes.</summary>
     private const double BehindProgress = 0.85;
@@ -73,7 +88,11 @@ internal sealed class FrameInterpolation : IDisposable
     private bool _vulkan;
     private bool _adapterSet;
     private int _filterFps;
-    private (double Fps, bool Eligible)? _source;
+    private int _filterLevel;
+
+    /// <summary>The best of the <see cref="Levels"/> playback has not fallen behind with, while the choice stays on.</summary>
+    private int _bestLevel;
+    private (double Fps, long Pixels, bool Eligible)? _source;
     private bool _disposed;
     private bool _checking;
     private bool _overloaded;
@@ -124,6 +143,11 @@ internal sealed class FrameInterpolation : IDisposable
                 lock (_gate)
                 {
                     _overloaded = false;
+                    if (value == 0)
+                    {
+                        // Turned on again, the adapter is given the chance of the best level again.
+                        _bestLevel = 0;
+                    }
                 }
                 Schedule();
             }
@@ -245,9 +269,12 @@ internal sealed class FrameInterpolation : IDisposable
         var fits = source is not { } known || (known.Eligible && choice >= known.Fps * MinimumGain);
         var vulkan = asked && fits;
         var filterFps = vulkan && source is not null ? choice : 0;
+        var level = filterFps != 0 && source is { } shown
+            ? Math.Max(_bestLevel, Array.FindIndex(Levels, l => shown.Fps * shown.Pixels <= l.PixelRate))
+            : _filterLevel;
         var idle = _player.GetPropertyString("idle-active") == "yes";
 
-        if (filterFps != _filterFps && _filterFps != 0)
+        if ((filterFps != _filterFps || level != _filterLevel) && _filterFps != 0)
         {
             _player.Command("vf", "remove", "@" + FilterLabel);
             _filterFps = 0;
@@ -259,9 +286,11 @@ internal sealed class FrameInterpolation : IDisposable
         if (filterFps != _filterFps)
         {
             _player.Command("vf", "add", string.Create(
-                CultureInfo.InvariantCulture, $"@{FilterLabel}:fruc_vulkan=fps={filterFps}:perf=fast:grid=4"));
+                CultureInfo.InvariantCulture, $"@{FilterLabel}:fruc_vulkan=fps={filterFps}:perf={Levels[level].Name}:grid=4"));
             _filterFps = filterFps;
-            AppLog.Write("playback", FormattableString.Invariant($"frame interpolation to {filterFps} fps from {source?.Fps:0.###} fps"));
+            _filterLevel = level;
+            AppLog.Write("playback", FormattableString.Invariant(
+                $"frame interpolation to {filterFps} fps from {source?.Fps:0.###} fps, {Levels[level].Name} optical flow"));
         }
         else if (vulkan && _player.GetPropertyString("hwdec") != "vulkan")
         {
@@ -329,7 +358,7 @@ internal sealed class FrameInterpolation : IDisposable
     }
 
     /// <summary>The frame rate of the video and whether it may be interpolated; null while there is none.</summary>
-    private (double Fps, bool Eligible)? ReadSource()
+    private (double Fps, long Pixels, bool Eligible)? ReadSource()
     {
         var width = _player.GetPropertyDouble("video-params/w") ?? 0;
         var height = _player.GetPropertyDouble("video-params/h") ?? 0;
@@ -346,7 +375,7 @@ internal sealed class FrameInterpolation : IDisposable
         }
         var hdr = _player.GetPropertyString("video-params/gamma") is "pq" or "hlg";
         var eligible = !hdr && Math.Min(width, height) <= MaximumShortSide;
-        return (Math.Round(fps, 3), eligible);
+        return (Math.Round(fps, 3), (long)width * (long)height, eligible);
     }
 
     /// <summary>Has playback checked while the filter is in the chain, from a fresh start.</summary>
@@ -365,9 +394,9 @@ internal sealed class FrameInterpolation : IDisposable
     }
 
     /// <summary>
-    /// Reports playback that has been behind for <see cref="BehindLimit"/> checks in a row: the position advanced
-    /// less than the time that passed, or the picture is late against the sound and not gaining on it. Pauses,
-    /// seeks and waits for data are not playback to judge.
+    /// Takes playback that has been behind for <see cref="BehindLimit"/> checks in a row down a level, and reports
+    /// it from the lowest: the position advanced less than the time that passed, or the picture is late against the
+    /// sound and not gaining on it. Pauses, seeks and waits for data are not playback to judge.
     /// </summary>
     private void Check()
     {
@@ -406,9 +435,15 @@ internal sealed class FrameInterpolation : IDisposable
                 {
                     return;
                 }
-                _overloaded = true;
                 AppLog.Write("playback", FormattableString.Invariant(
-                    $"frame interpolation to {_filterFps} fps does not keep up: {advanced:0.00}s played in {expected:0.00}s, picture {late:0.00}s late"));
+                    $"frame interpolation to {_filterFps} fps with {Levels[_filterLevel].Name} optical flow does not keep up: {advanced:0.00}s played in {expected:0.00}s, picture {late:0.00}s late"));
+                if (_filterLevel < Levels.Length - 1)
+                {
+                    _bestLevel = _filterLevel + 1;
+                    Apply();
+                    return;
+                }
+                _overloaded = true;
                 Watch();
                 Failed?.Invoke(FrameInterpolationFailure.Overloaded);
             }
