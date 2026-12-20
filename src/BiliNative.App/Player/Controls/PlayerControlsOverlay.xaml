@@ -1358,7 +1358,6 @@
                                                 VerticalAlignment="Center"
                                                 FontSize="12"
                                                 Foreground="#FFFFFFFF"
-                                                LineHeight="32"
                                                 Text="更多播放设置" />
                                             <controls:BiliIcon
                                                 Width="16"
