@@ -44,6 +44,7 @@
                 Background="{ThemeResource GraphBgThinBrush}">
                 <StackPanel
                     x:Name="HeaderLeft"
+                    HorizontalAlignment="Left"
                     VerticalAlignment="Center"
                     Orientation="Horizontal">
                     <Button
