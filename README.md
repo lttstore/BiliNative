@@ -74,7 +74,7 @@ dotnet build src\BiliNative.App\BiliNative.App.csproj -c Release -p:Platform=x64
 
 应用中的图标、插画与动画均为本项目自行绘制，生成脚本见 `tools/`。分享面板的 QQ、QQ空间、微信、微博图标取自 [Simple Icons](https://simpleicons.org)（CC0 1.0）。「哔哩哔哩」「bilibili」以及上述各品牌名称和标志是其各自所有者的商标。
 
-安装包内附带的播放内核 `libmpv-2.dll` 来自 [mpv](https://mpv.io)（构建取自 [zhongfly/mpv-winbuild](https://github.com/zhongfly/mpv-winbuild)），按其自身的 GPL 协议分发，源码见上述项目。
+安装包内附带的播放内核 `libmpv-2.dll` 来自 [mpv](https://mpv.io)，由 [lttstore/mpv-winbuild](https://github.com/lttstore/mpv-winbuild) 构建：它在 [zhongfly/mpv-winbuild](https://github.com/zhongfly/mpv-winbuild) 的基础上固定了各组件的版本，并给 FFmpeg 的插帧滤镜打了一个补丁。`libmpv-2.dll` 按其自身的 GPL 协议分发，构建脚本、补丁和各组件的源码版本见上述项目。
 
 ## 许可
 
