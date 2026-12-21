@@ -3,7 +3,7 @@
     python tools/playback_quality.py deband <file> --at 37,95 [--config name=iterations/threshold/range/grain ...]
                                                               [--config name=@shader.glsl[+more.glsl][;option=value ...]]
     python tools/playback_quality.py interp <file> --start 60 [--frames 50] [--preset fast:4 --preset medium:2 ...]
-                                             [--mode half|real] [--fps 60] [--load 8]
+                                             [--mode half|real|cut] [--fps 60] [--load 8]
 
 deband  Pauses on each time, renders the frame with every debanding configuration and reports, against the frame
         without debanding: the steps left in flat areas, how much real detail moved, and the GPU time per frame while
@@ -15,6 +15,9 @@ interp  Frame interpolation with fruc_vulkan on the NVIDIA adapter, per preset (
         half: every second frame is dropped and made up again, and compared with the frame that was dropped.
         real: the video is raised to --fps as the player does; there is no frame to compare with, so only what must
         not move is judged: sharp edges that stand still in the video (burnt-in subtitles, logos).
+        cut: the frames from --start on have a cut in them, and the video is raised to --fps across it. A frame made up
+        between the two scenes should be one of the two frames around it, whole: reported is how far it is from the
+        nearer one, as a share of how far the two are apart, and how much of the picture is neither.
         --load plays each preset for that many seconds and reports whether it keeps up and how busy the optical flow
         engine is.
 
@@ -379,6 +382,10 @@ def run_interp(args):
         truth = collect(mpv, args.start, args.frames, args.out, "truth")
         times = np.array([t for t, _ in truth])
 
+        if args.mode == "cut":
+            run_cut(mpv, args, presets, truth, times, fps)
+            return
+
         if args.mode == "half":
             chain = "framestep=step=2,fruc_vulkan=fps={fps:.6f}:perf={perf}:grid={grid}"
             wanted = len(truth)
@@ -458,6 +465,42 @@ def run_interp(args):
         mpv.close()
 
 
+def run_cut(mpv, args, presets, truth, times, fps):
+    jumps = [float(np.mean(np.abs(truth[n + 1][1] - truth[n][1]))) for n in range(len(truth) - 1)]
+    at = int(np.argmax(jumps))
+    if jumps[at] < 4 * max(float(np.median(jumps)), 0.5):
+        sys.exit(f"no cut in the {len(truth)} frames from {args.start:g} s")
+    before, after = truth[at][1], truth[at + 1][1]
+    print(f"cut between {times[at]:.3f} s and {times[at + 1]:.3f} s, the frames {jumps[at]:.1f} LSB apart")
+    print(f"\n{'preset':<12}{'made-up frames':>15}{'off the nearer frame':>30}{'neither frame':>28}")
+    for perf, grid in presets:
+        mpv.set("vf", f"fruc_vulkan=fps={args.fps}:perf={perf}:grid={grid}")
+        time.sleep(0.5)
+        scores, worst = [], None
+        for moment, frame in collect(mpv, args.start, int(len(truth) * args.fps / fps), args.out, "made"):
+            if not (times[at] + 0.002 < moment < times[at + 1] - 0.002):
+                continue
+            off = min(float(np.mean(np.abs(frame - before))), float(np.mean(np.abs(frame - after)))) / jumps[at]
+            neither = float(np.mean(np.minimum(np.abs(frame - before), np.abs(frame - after)) > 6))
+            scores.append((off, neither))
+            if worst is None or off > worst[0]:
+                worst = (off, moment, frame)
+        name = f"{perf}:{grid}"
+        if not scores:
+            print(f"{name:<12}{0:>15}")
+            continue
+        off, neither = np.array(scores).T * 100
+        print(f"{name:<12}{len(scores):>15}{f'{off.mean():.1f}% (worst {off.max():.1f}%)':>30}"
+              f"{f'{neither.mean():.1f}% (worst {neither.max():.1f}%)':>28}")
+        tiles = [label(to_bgr(before, 1.0), "before"), label(to_bgr(worst[2], 1.0), f"{name} at {worst[1]:.2f}s"),
+                 label(to_bgr(after, 1.0), "after")]
+        path = os.path.join(args.out, f"interp-cut-{perf}-{grid}.png")
+        write_image(path, np.hstack([cv2.resize(t, (t.shape[1] // 3, t.shape[0] // 3), interpolation=cv2.INTER_AREA)
+                                     for t in tiles]))
+        print(f"  picture: {path}")
+    mpv.set("vf", "")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--tier", choices=sorted(TIERS), default="balanced", help="性能模式 to render with")
@@ -477,7 +520,7 @@ def main():
     interp.add_argument("--start", type=float, required=True)
     interp.add_argument("--frames", type=int, default=50, help="frames of the video to cover")
     interp.add_argument("--preset", action="append", help="perf:grid, e.g. medium:2; repeatable")
-    interp.add_argument("--mode", choices=["half", "real"], default="half")
+    interp.add_argument("--mode", choices=["half", "real", "cut"], default="half")
     interp.add_argument("--fps", type=int, default=60, help="frame rate to raise to in real mode and under --load")
     interp.add_argument("--load", type=float, default=0, help="seconds to play each preset for its load")
     interp.add_argument("--device", help="Vulkan device name (the first NVIDIA adapter by default)")
