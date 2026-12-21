@@ -393,12 +393,14 @@ def run_interp(args):
             time.sleep(0.5)
             frames = collect(mpv, args.start, wanted, args.out, "made")
             scores, edge_errors, worst = [], [], None
-            for at, frame in frames:
-                nearest = int(np.argmin(np.abs(times - at)))
-                if nearest == 0 or nearest >= len(truth) - 1:
-                    continue
+            matched = [(int(np.argmin(np.abs(times - at))), at, frame) for at, frame in frames]
+            matched = [(n, at, frame) for n, at, frame in matched if 0 < n < len(truth) - 1]
+            # Which half of the frames was dropped depends on where the seek landed: it is the half that differs.
+            dropped = max((0, 1), key=lambda parity: np.mean(
+                [np.mean(np.abs(frame - truth[n][1])) for n, _, frame in matched if n % 2 == parity] or [0]))
+            for nearest, at, frame in matched:
                 offset = abs(times[nearest] - at)
-                made_up = offset > 0.002 if args.mode == "real" else (nearest % 2 == 1 and offset < 0.002)
+                made_up = offset > 0.002 if args.mode == "real" else (nearest % 2 == dropped and offset < 0.002)
                 if not made_up:
                     continue
                 before, real, after = truth[nearest - 1][1], truth[nearest][1], truth[nearest + 1][1]
