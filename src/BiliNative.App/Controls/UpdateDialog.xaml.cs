@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Globalization;
-using System.Numerics;
 using BiliNative.App.Services;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
@@ -50,6 +49,12 @@ public sealed partial class UpdateDialog : UserControl
     private Phase _phase;
     private bool _expanded;
     private bool _notesBuilt;
+
+    /// <summary>
+    /// Set when the download starts under the pointer that clicked it; the cancel button waits for the pointer to
+    /// leave the action bar and come back.
+    /// </summary>
+    private bool _revealHeld;
     private double _downloadFraction;
     private double _installFraction;
     private long _receivedBytes;
@@ -229,6 +234,7 @@ public sealed partial class UpdateDialog : UserControl
         _samples.Clear();
         _samples.Enqueue((TimeSpan.Zero, 0));
         _clock.Restart();
+        _revealHeld = PrimaryButton.IsPointerOver;
         SetPhase(Phase.Downloading);
         SyncDownloadUi();
         StartRateTimer();
@@ -398,22 +404,26 @@ public sealed partial class UpdateDialog : UserControl
     private void SetCancelShown(bool shown)
     {
         DownloadProgressPanel.Opacity = shown ? 0 : 1;
-        DownloadProgressPanel.Translation = shown ? new Vector3(0, -6, 0) : Vector3.Zero;
         CancelDownloadButton.Opacity = shown ? 1 : 0;
-        CancelDownloadButton.Scale = shown ? Vector3.One : new Vector3(0.94f, 0.94f, 1);
         CancelDownloadButton.IsHitTestVisible = shown;
     }
 
-    private void OnDownloadPanelPointerEntered(object sender, PointerRoutedEventArgs e) => SetCancelShown(true);
+    private void OnDownloadPanelPointerEntered(object sender, PointerRoutedEventArgs e)
+    {
+        if (!_revealHeld)
+        {
+            SetCancelShown(true);
+        }
+    }
 
     private void OnDownloadPanelPointerExited(object sender, PointerRoutedEventArgs e)
-        => SetCancelShown(CancelDownloadButton.FocusState == FocusState.Keyboard);
+    {
+        _revealHeld = false;
+        SetCancelShown(CancelDownloadButton.FocusState == FocusState.Keyboard);
+    }
 
     private void OnCancelDownloadFocusChanged(object sender, RoutedEventArgs e)
         => SetCancelShown(CancelDownloadButton.FocusState == FocusState.Keyboard);
-
-    private void OnCancelDownloadSizeChanged(object sender, SizeChangedEventArgs e)
-        => CancelDownloadButton.CenterPoint = new Vector3((float)e.NewSize.Width / 2, (float)e.NewSize.Height / 2, 0);
 
     #endregion
 

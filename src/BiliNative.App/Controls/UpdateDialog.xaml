@@ -260,9 +260,6 @@
                                 <StackPanel.OpacityTransition>
                                     <ScalarTransition Duration="0:0:0.2" />
                                 </StackPanel.OpacityTransition>
-                                <StackPanel.TranslationTransition>
-                                    <Vector3Transition Duration="0:0:0.2" />
-                                </StackPanel.TranslationTransition>
                                 <Grid>
                                     <TextBlock
                                         x:Name="DownloadStatusText"
@@ -300,8 +297,6 @@
                                 IsHitTestVisible="False"
                                 LostFocus="OnCancelDownloadFocusChanged"
                                 Opacity="0"
-                                Scale="0.94,0.94,1"
-                                SizeChanged="OnCancelDownloadSizeChanged"
                                 Style="{StaticResource BiliDangerButtonStyle}">
                                 <!--  Shown only while hovered, so in the light theme it deepens on hover instead of lightening  -->
                                 <Button.Resources>
@@ -317,9 +312,6 @@
                                 <Button.OpacityTransition>
                                     <ScalarTransition Duration="0:0:0.2" />
                                 </Button.OpacityTransition>
-                                <Button.ScaleTransition>
-                                    <Vector3Transition Duration="0:0:0.2" />
-                                </Button.ScaleTransition>
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <Viewbox Width="16" Height="16" VerticalAlignment="Center">
                                         <Canvas Width="16" Height="16">
