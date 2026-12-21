@@ -20,6 +20,8 @@ public sealed partial class PlaybackSettingsView : UserControl
             (PerformanceOptions, v => _settings.PerformanceMode = v),
             (BatteryPerformanceOptions, v => _settings.BatteryPerformanceMode = v),
             (DebandOptions, v => _settings.DebandLevel = v),
+            (SharpenOptions, v => _settings.Sharpen = v),
+            (GrainOptions, v => _settings.Grain = v),
             (HdrOptions, v => _settings.HdrMode = v),
             (DecoderOptions, v => _settings.Decoder = v),
             (CacheOptions, v => _settings.CacheSize = v),
@@ -93,6 +95,8 @@ public sealed partial class PlaybackSettingsView : UserControl
             Check(DecoderOptions, _settings.Decoder);
             Check(CacheOptions, _settings.CacheSize);
             Check(DebandOptions, _settings.DebandLevel);
+            Check(SharpenOptions, _settings.Sharpen);
+            Check(GrainOptions, _settings.Grain);
             var supported = PlaybackTuning.SupportsSuperResolution;
             var usable = supported && PlaybackTuning.IsDriverSuperResolutionOn;
             SuperResolutionToggle.IsEnabled = usable;

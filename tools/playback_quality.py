@@ -1,12 +1,15 @@
 """Measures what the player's picture processing does to a real video, with the libmpv the app ships.
 
     python tools/playback_quality.py deband <file> --at 37,95 [--config name=iterations/threshold/range/grain ...]
+                                                              [--config name=@shader.glsl[+more.glsl][;option=value ...]]
     python tools/playback_quality.py interp <file> --start 60 [--frames 50] [--preset fast:4 --preset medium:2 ...]
                                              [--mode half|real] [--fps 60] [--load 8]
 
 deband  Pauses on each time, renders the frame with every debanding configuration and reports, against the frame
         without debanding: the steps left in flat areas, how much real detail moved, and the GPU time per frame while
         the scene plays. Writes one picture per time with the darkest banding and the busiest detail side by side.
+        A configuration is mpv's own debanding with the four numbers given, or shaders (the app's own by name, any
+        other by path) with their options. Without --config: no debanding, mpv's defaults and the app's two levels.
 
 interp  Frame interpolation with fruc_vulkan on the NVIDIA adapter, per preset (perf:grid).
         half: every second frame is dropped and made up again, and compared with the frame that was dropped.
@@ -33,6 +36,7 @@ import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIBMPV = os.path.join(ROOT, "lib", "libmpv", "x64", "libmpv-2.dll")
+SHADERS = os.path.join(ROOT, "src", "BiliNative.App", "Assets", "Shaders")
 
 # What the app sets for every player (MpvPlayer) and for the balanced and high 性能模式 (PlaybackTuning.Render).
 BASE = {
@@ -49,7 +53,8 @@ TIERS = {
     "high": {"scale": "ewa_lanczossharp", "cscale": "ewa_lanczossharp", "dscale": "hermite", "scale-antiring": "0.6"},
 }
 
-DEBAND_CONFIGS = ["off=0/0/0/0", "mpv=1/48/16/32", "standard=2/64/16/32", "strong=4/100/24/48"]
+# The app's 标准 and 增强 (PlaybackTuning.Render), after no debanding and mpv's own with its defaults.
+DEBAND_CONFIGS = ["off=0/0/0/0", "mpv=1/48/16/32", "standard=@deband.glsl;strength=3", "strong=@deband.glsl;strength=5"]
 INTERP_PRESETS = ["fast:4", "medium:4", "fast:2", "medium:2"]
 
 
@@ -180,19 +185,30 @@ def player(args, extra):
 # --- deband ---------------------------------------------------------------------------------------------------
 
 def parse_deband(text):
-    name, values = text.split("=")
-    iterations, threshold, radius, grain = (float(v) for v in values.split("/"))
-    return name, int(iterations), threshold, radius, grain
+    """(name, title, shaders, shader options, the four numbers of mpv's debanding)."""
+    name, value = text.split("=", 1)
+    if value.startswith("@"):
+        files, *options = value[1:].split(";")
+        shaders = [f if os.path.isabs(f) or os.path.exists(f) else os.path.join(SHADERS, f) for f in files.split("+")]
+        return name, f"{name} {' '.join(options)}".strip(), shaders, dict(o.split("=") for o in options), None
+    iterations, threshold, radius, grain = (float(v) for v in value.split("/"))
+    return name, f"{name} {int(iterations)}/{threshold:g}/{radius:g}/{grain:g}", [], {}, (int(iterations), threshold, radius, grain)
 
 
-def apply_deband(mpv, config, grain=None):
-    _, iterations, threshold, radius, config_grain = config
-    mpv.set("deband", "yes" if iterations > 0 else "no")
-    if iterations > 0:
+def apply_deband(mpv, config, grain=True):
+    """Renders with `config`; without `grain`, with whatever noise it adds left out, to compare the pictures."""
+    _, _, shaders, options, builtin = config
+    if not grain and "grain" in options:
+        options = dict(options, grain="0")
+    mpv.set("glsl-shader-opts", ",".join(f"{k}={v}" for k, v in options.items()))
+    mpv.set("glsl-shaders", ";".join(shaders))
+    mpv.set("deband", "yes" if builtin and builtin[0] > 0 else "no")
+    if builtin and builtin[0] > 0:
+        iterations, threshold, radius, builtin_grain = builtin
         mpv.set("deband-iterations", iterations)
         mpv.set("deband-threshold", threshold)
         mpv.set("deband-range", radius)
-        mpv.set("deband-grain", config_grain if grain is None else grain)
+        mpv.set("deband-grain", builtin_grain if grain else 0)
 
 
 def local_range(luma, size):
@@ -218,7 +234,7 @@ def busiest(mask, width, height):
 
 def run_deband(args):
     configs = [parse_deband(c) for c in (args.config or DEBAND_CONFIGS)]
-    if configs[0][1] != 0:
+    if configs[0][2] or configs[0][4][0] != 0:
         configs.insert(0, parse_deband(DEBAND_CONFIGS[0]))
     times = [float(t) for t in args.at.split(",")]
     mpv = player(args, {"gpu-api": "d3d11", "hwdec": "d3d11va,auto-safe", "deband": "no"})
@@ -230,14 +246,14 @@ def run_deband(args):
         for at in times:
             landed = mpv.seek(at)
             print(f"\n== {landed:.2f} s")
-            print(f"{'config':<22}{'steps >0.6':>11}{'steps >1.2':>11}{'detail moved':>14}{'edges kept':>12}{'GPU/frame':>11}")
+            print(f"{'config':<26}{'steps >0.6':>11}{'steps >1.2':>11}{'detail moved':>14}{'edges kept':>12}{'GPU/frame':>11}")
             shots = {}
             for config in configs:
-                apply_deband(mpv, config, grain=0)
-                time.sleep(0.35)
+                apply_deband(mpv, config, grain=False)
+                time.sleep(0.45)
                 clean = mpv.shot(os.path.join(args.out, "frame.png"))
                 apply_deband(mpv, config)
-                time.sleep(0.35)
+                time.sleep(0.45)
                 shots[config[0]] = (clean, mpv.shot(os.path.join(args.out, "frame.png")))
 
             off = shots[configs[0][0]][0]
@@ -254,7 +270,7 @@ def run_deband(args):
             mpv.set("pause", "no")
             for config in configs:
                 apply_deband(mpv, config)
-                time.sleep(args.play)
+                time.sleep(args.play + 0.5)
                 cost[config[0]] = mpv.frame_time_us()
             mpv.set("pause", "yes")
             mpv.set("ab-loop-a", "no")
@@ -267,8 +283,7 @@ def run_deband(args):
                 moved = float(np.sqrt(np.mean((clean - off)[detail] ** 2))) if detail.any() else 0.0
                 grad = cv2.magnitude(cv2.Sobel(clean, cv2.CV_32F, 1, 0), cv2.Sobel(clean, cv2.CV_32F, 0, 1))
                 kept = float(grad[detail].sum() / max(1e-6, edges[detail].sum())) if detail.any() else 1.0
-                title = f"{name} {config[1]}/{config[2]:g}/{config[3]:g}/{config[4]:g}"
-                print(f"{title:<22}{(left > 0.6).mean() * 100:>10.2f}%{(left > 1.2).mean() * 100:>10.2f}%"
+                print(f"{config[1]:<26}{(left > 0.6).mean() * 100:>10.2f}%{(left > 1.2).mean() * 100:>10.2f}%"
                       f"{moved:>10.2f} LSB{kept * 100:>11.1f}%{cost[name] / 1000:>8.2f} ms")
             print(f"flat areas {flat.mean() * 100:.0f}% of the picture, detail {detail.mean() * 100:.0f}%")
 
@@ -450,7 +465,8 @@ def main():
     deband = modes.add_parser("deband")
     deband.add_argument("file")
     deband.add_argument("--at", required=True, help="times in seconds, separated by commas")
-    deband.add_argument("--config", action="append", help="name=iterations/threshold/range/grain; repeatable")
+    deband.add_argument("--config", action="append",
+                        help="name=iterations/threshold/range/grain or name=@shader[;option=value]; repeatable")
     deband.add_argument("--play", type=float, default=3.0, help="seconds each configuration plays for its GPU time")
     deband.set_defaults(run=run_deband)
 

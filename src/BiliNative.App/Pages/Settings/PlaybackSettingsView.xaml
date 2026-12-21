@@ -72,7 +72,7 @@
                 <TextBlock
                     Margin="100,10,0,0"
                     Style="{StaticResource NoteStyle}"
-                    Text="省电：画面缩放从简，关闭去色带，停用超分辨率，自动画质最高 1080P 且不选 60 帧。均衡：画质和功耗兼顾。高画质：缩放更精细，显卡负担明显更重。Windows 开启节能模式时一律按省电运行。播放器的「更多播放设置」里也可以切换当前电源下的模式。" />
+                    Text="省电：画面缩放从简，关闭去色带、锐化和颗粒，停用超分辨率，自动画质最高 1080P 且不选 60 帧。均衡：画质和功耗兼顾。高画质：缩放更精细，显卡负担明显更重。Windows 开启节能模式时一律按省电运行。播放器的「更多播放设置」里也可以切换当前电源下的模式。" />
                 <TextBlock
                     x:Name="PerformanceStatusNote"
                     Margin="100,6,0,0"
@@ -96,6 +96,32 @@
                     Margin="100,10,0,0"
                     Style="{StaticResource NoteStyle}"
                     Text="抹平暗场、天空等渐变里一圈圈、一块块的色带。标准：处理大部分色带，基本不影响细节。增强：连压缩很重的暗场里更粗的色带一起处理，暗处极淡的纹理会略有损失。" />
+
+                <StackPanel Style="{StaticResource FieldRowStyle}">
+                    <TextBlock Style="{StaticResource FieldLabelStyle}" Text="锐化" />
+                    <StackPanel x:Name="SharpenOptions" Orientation="Horizontal" Spacing="24">
+                        <RadioButton Content="关闭" GroupName="PlaybackSharpen" Style="{StaticResource SettingsRadioStyle}" Tag="off" />
+                        <RadioButton Content="轻微" GroupName="PlaybackSharpen" Style="{StaticResource SettingsRadioStyle}" Tag="light" />
+                        <RadioButton Content="明显" GroupName="PlaybackSharpen" Style="{StaticResource SettingsRadioStyle}" Tag="strong" />
+                    </StackPanel>
+                </StackPanel>
+                <TextBlock
+                    Margin="100,10,0,0"
+                    Style="{StaticResource NoteStyle}"
+                    Text="让画面放大后的轮廓和纹理更清晰。暗处和平坦的区域不处理，不会把噪点和残留的色带一起放大。" />
+
+                <StackPanel Style="{StaticResource FieldRowStyle}">
+                    <TextBlock Style="{StaticResource FieldLabelStyle}" Text="颗粒" />
+                    <StackPanel x:Name="GrainOptions" Orientation="Horizontal" Spacing="24">
+                        <RadioButton Content="关闭" GroupName="PlaybackGrain" Style="{StaticResource SettingsRadioStyle}" Tag="off" />
+                        <RadioButton Content="轻微" GroupName="PlaybackGrain" Style="{StaticResource SettingsRadioStyle}" Tag="light" />
+                        <RadioButton Content="明显" GroupName="PlaybackGrain" Style="{StaticResource SettingsRadioStyle}" Tag="strong" />
+                    </StackPanel>
+                </StackPanel>
+                <TextBlock
+                    Margin="100,10,0,0"
+                    Style="{StaticResource NoteStyle}"
+                    Text="在画面上叠一层每帧变化的细微颗粒，让压缩后过于光滑的暗场更自然，也能盖住残留的色带。纯黑处不加。" />
 
                 <CheckBox
                     x:Name="SuperResolutionToggle"

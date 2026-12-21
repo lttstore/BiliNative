@@ -16,6 +16,11 @@ internal sealed class PlaybackSettings
     public const string DebandStandard = "standard";
     public const string DebandStrong = "strong";
 
+    /// <summary>The amounts 锐化 and 颗粒 come in.</summary>
+    public const string AmountOff = "off";
+    public const string AmountLight = "light";
+    public const string AmountStrong = "strong";
+
     public const string SuperResolutionOff = "off";
     public const string SuperResolutionRtx = "rtx";
 
@@ -39,8 +44,8 @@ internal sealed class PlaybackSettings
 
     /// <summary>
     /// 性能模式 while the computer runs on its charger. The mode sets how much work the renderer spends on scaling
-    /// and conversion; 省电 also turns off debanding, super resolution and the automatic quality's 60 fps and 4K
-    /// streams. Windows' energy saver runs everything in 省电 whatever is chosen.
+    /// and conversion; 省电 also turns off debanding, sharpening, grain, super resolution and the automatic
+    /// quality's 60 fps and 4K streams. Windows' energy saver runs everything in 省电 whatever is chosen.
     /// </summary>
     public string PerformanceMode { get; set; } = ModeBalanced;
 
@@ -64,6 +69,18 @@ internal sealed class PlaybackSettings
 
     /// <summary>Earlier switch for <see cref="DebandLevel"/>, read once to carry an older settings file over.</summary>
     public bool? Deband { get; set; }
+
+    /// <summary>
+    /// 锐化: how much the picture is sharpened at the size it is shown, one of the amounts. Leaves dark and flat
+    /// areas alone, where there is only noise to bring out.
+    /// </summary>
+    public string Sharpen { get; set; } = AmountOff;
+
+    /// <summary>
+    /// 颗粒: how much fine grain, new in every frame, is laid over the picture, one of the amounts. It gives
+    /// areas that compression has left too smooth a surface again and hides what banding is left.
+    /// </summary>
+    public string Grain { get; set; } = AmountOff;
 
     /// <summary>HDR 显示方式: HDR output when the display is in HDR mode, or always mapped to SDR.</summary>
     public string HdrMode { get; set; } = HdrAuto;
@@ -142,6 +159,8 @@ internal sealed class PlaybackSettings
             Deband = null;
         }
         DebandLevel = DebandLevel is DebandOff or DebandStandard or DebandStrong ? DebandLevel : DebandStandard;
+        Sharpen = IsAmount(Sharpen) ? Sharpen : AmountOff;
+        Grain = IsAmount(Grain) ? Grain : AmountOff;
         PerformanceMode = IsMode(PerformanceMode) ? PerformanceMode : ModeBalanced;
         BatteryPerformanceMode = IsMode(BatteryPerformanceMode) ? BatteryPerformanceMode : ModePowerSaving;
         HdrMode = HdrMode is HdrAuto or HdrToSdr ? HdrMode : HdrAuto;
@@ -159,4 +178,6 @@ internal sealed class PlaybackSettings
     }
 
     public static bool IsMode(string? value) => value is ModePowerSaving or ModeBalanced or ModeHigh;
+
+    public static bool IsAmount(string? value) => value is AmountOff or AmountLight or AmountStrong;
 }

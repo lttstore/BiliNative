@@ -15,3 +15,6 @@ docs/
 
 # Agent worktrees
 .claude/
+
+# Python bytecode of the scripts in tools/
+__pycache__/
